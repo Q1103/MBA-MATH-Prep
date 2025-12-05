@@ -1,0 +1,3388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>MBA Math Exam Simulator – 20 Questions per Category</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f5f7fb; color: #222; }
+    header { background: #243b53; color: #fff; padding: 16px 24px; }
+    header h1 { margin: 0; font-size: 22px; }
+    header p { margin: 4px 0 0; font-size: 12px; opacity: 0.8; }
+    .container { max-width: 960px; margin: 24px auto 40px; background: #fff;
+      box-shadow: 0 4px 12px rgba(15,23,42,0.12); border-radius: 10px; padding: 24px 28px 32px; }
+    .flex { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .controls { margin-bottom: 20px; border-bottom: 1px solid #e5e7eb; padding-bottom: 16px; }
+    label { font-size: 13px; margin-right: 4px; }
+    select, input[type="number"] { padding: 4px 8px; font-size: 13px; }
+    button { padding: 8px 14px; border-radius: 6px; border: none; font-size: 13px; cursor: pointer; }
+    button.primary { background: #2563eb; color: #fff; }
+    button.primary:disabled { background: #93c5fd; cursor: not-allowed; }
+    button.secondary { background: #e5e7eb; color: #111827; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px;
+      background: #eff6ff; color: #1d4ed8; margin-right: 4px; }
+    .question-card { margin-top: 16px; padding: 16px 18px 18px; border-radius: 10px;
+      border: 1px solid #e5e7eb; background: #f9fafb; }
+    .question-header { display: flex; justify-content: space-between; align-items: center;
+      font-size: 13px; margin-bottom: 8px; color: #4b5563; }
+    .question-text { font-size: 15px; margin-bottom: 12px; }
+    .options { list-style: none; padding: 0; margin: 0; }
+    .options li { margin-bottom: 8px; padding: 6px 8px; border-radius: 6px; transition: background 0.15s; }
+    .options li:hover { background: #e5e7eb; }
+    .options input { margin-right: 6px; }
+    .nav-buttons { margin-top: 16px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .status-bar { margin-top: 12px; font-size: 12px; color: #4b5563; display: flex;
+      justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    .timer { font-weight: bold; color: #b91c1c; }
+    .hidden { display: none; }
+    .summary { margin-top: 12px; padding: 12px 14px; border-radius: 8px; background: #eff6ff;
+      border: 1px solid #bfdbfe; font-size: 13px; }
+    .summary h3 { margin: 0 0 8px; font-size: 15px; }
+    .results-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+    .results-table th, .results-table td { border: 1px solid #e5e7eb; padding: 6px 8px; text-align: left; }
+    .results-table th { background: #f3f4f6; }
+    .correct { color: #15803d; font-weight: bold; }
+    .incorrect { color: #b91c1c; font-weight: bold; }
+    .pill { display: inline-block; padding: 2px 6px; border-radius: 999px; font-size: 11px; margin-left: 4px; }
+    .pill.correct { background: #dcfce7; color: #166534; }
+    .pill.incorrect { background: #fee2e2; color: #991b1b; }
+    footer { text-align: center; font-size: 11px; color: #6b7280; padding: 0 0 16px; }
+    @media (max-width: 600px) { .container { margin: 12px; padding: 16px; } }
+  </style>
+</head>
+<body>
+<header>
+  <h1>MBA Math Exam Simulator</h1>
+  <p>Accounting · Finance · Statistics · Economics · Spreadsheets | 20 unique questions per category (100 total)</p>
+</header>
+
+<div class="container">
+  <div class="controls">
+    <div class="flex">
+      <div>
+        <label for="categorySelect">Category:</label>
+        <select id="categorySelect">
+          <option value="ALL">All categories</option>
+          <option value="Accounting">Accounting</option>
+          <option value="Finance">Finance</option>
+          <option value="Statistics">Statistics</option>
+          <option value="Economics">Economics</option>
+          <option value="Spreadsheets">Spreadsheets</option>
+        </select>
+      </div>
+      <div>
+        <label for="numQuestions">Number of questions:</label>
+        <input id="numQuestions" type="number" min="1" max="50" value="10" />
+      </div>
+      <div>
+        <label for="timeLimit">Time limit (minutes):</label>
+        <input id="timeLimit" type="number" min="0" max="240" value="30" />
+        <span style="font-size:11px;color:#6b7280;">(0 = no timer)</span>
+      </div>
+      <div>
+        <button id="startBtn" class="primary">Start Exam</button>
+        <button id="resetBtn" class="secondary" disabled>Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="examArea" class="hidden">
+    <div id="questionCard" class="question-card"></div>
+    <div class="nav-buttons">
+      <div>
+        <button id="prevBtn" class="secondary">Previous</button>
+        <button id="nextBtn" class="secondary">Next</button>
+      </div>
+      <div>
+        <button id="submitBtn" class="primary">Submit Exam</button>
+        <button id="clearBtn" class="secondary">Clear Answer</button>
+      </div>
+    </div>
+    <div class="status-bar">
+      <div id="progressStatus"></div>
+      <div class="timer" id="timerDisplay"></div>
+    </div>
+  </div>
+
+  <div id="resultsArea" class="hidden summary"></div>
+</div>
+
+<footer>
+  Standalone HTML – question bank is embedded below; you can extend it if desired.
+</footer>
+
+<script>
+    const QUESTION_BANK = [
+    /* ===================== ACCOUNTING (A1–A50) ===================== */
+    {
+      id: "A1",
+      category: "Accounting",
+      type: "numeric",
+      text: "Revenue = 500,000 and COGS = 320,000. What is gross profit? (enter number without commas)",
+      options: [],
+      correctValue: "180000"
+    },
+    {
+      id: "A2",
+      category: "Accounting",
+      type: "numeric",
+      text: "Revenue = 400,000; COGS = 250,000; Operating expenses = 80,000; Interest expense = 10,000; Tax rate = 25%. What is net income? (nearest whole number)",
+      options: [],
+      correctValue: "45000"
+    },
+    {
+      id: "A3",
+      category: "Accounting",
+      type: "numeric",
+      text: "Total assets = 800,000 and total liabilities = 500,000. What is equity?",
+      options: [],
+      correctValue: "300000"
+    },
+    {
+      id: "A4",
+      category: "Accounting",
+      type: "numeric",
+      text: "Beginning retained earnings = 200,000; Net income = 60,000; Dividends declared = 15,000. What is ending retained earnings?",
+      options: [],
+      correctValue: "245000"
+    },
+    {
+      id: "A5",
+      category: "Accounting",
+      type: "numeric",
+      text: "Beginning inventory = 40,000; Purchases during the year = 110,000; Ending inventory = 30,000. What is cost of goods sold (COGS)?",
+      options: [],
+      correctValue: "120000"
+    },
+    {
+      id: "A6",
+      category: "Accounting",
+      type: "numeric",
+      text: "An asset costs 90,000, has a salvage value of 10,000, and a useful life of 8 years. Using straight-line depreciation, what is the annual depreciation expense?",
+      options: [],
+      correctValue: "10000"
+    },
+    {
+      id: "A7",
+      category: "Accounting",
+      type: "numeric",
+      text: "Current assets = 150,000; Current liabilities = 75,000. What is the current ratio (round to 2 decimals)?",
+      options: [],
+      correctValue: "2.00"
+    },
+    {
+      id: "A8",
+      category: "Accounting",
+      type: "numeric",
+      text: "Current assets = 150,000; Inventory = 50,000; Current liabilities = 75,000. What is the quick ratio (round to 2 decimals)?",
+      options: [],
+      correctValue: "1.33"
+    },
+    {
+      id: "A9",
+      category: "Accounting",
+      type: "numeric",
+      text: "Total liabilities = 600,000 and total equity = 400,000. What is the debt-to-equity ratio (round to 2 decimals)?",
+      options: [],
+      correctValue: "1.50"
+    },
+    {
+      id: "A10",
+      category: "Accounting",
+      type: "numeric",
+      text: "COGS = 300,000 and average inventory = 60,000. What is inventory turnover (round to 2 decimals)?",
+      options: [],
+      correctValue: "5.00"
+    },
+    {
+      id: "A11",
+      category: "Accounting",
+      type: "mcq",
+      text: "Accrual accounting is best described as:",
+      options: [
+        "Recognizing revenue when cash is received",
+        "Matching revenues and expenses in the period they occur, regardless of cash",
+        "Recording only cash transactions",
+        "Recognizing expenses only when cash is paid"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "A12",
+      category: "Accounting",
+      type: "mcq",
+      text: "Which financial statement reports a company’s financial position at a specific point in time?",
+      options: [
+        "Income statement",
+        "Statement of cash flows",
+        "Balance sheet",
+        "Statement of retained earnings"
+      ],
+      correctIndex: 2
+    },
+    {
+      id: "A13",
+      category: "Accounting",
+      type: "mcq",
+      text: "Which item is a non-cash expense?",
+      options: [
+        "Wages expense",
+        "Depreciation expense",
+        "Utility expense",
+        "Interest expense"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "A14",
+      category: "Accounting",
+      type: "mcq",
+      text: "If a company records revenue before receiving cash, which account typically increases?",
+      options: [
+        "Accounts payable",
+        "Inventory",
+        "Accounts receivable",
+        "Retained earnings"
+      ],
+      correctIndex: 2
+    },
+    {
+      id: "A15",
+      category: "Accounting",
+      type: "mcq",
+      text: "Which ratio primarily measures profitability?",
+      options: [
+        "Current ratio",
+        "Debt ratio",
+        "Gross margin",
+        "Quick ratio"
+      ],
+      correctIndex: 2
+    },
+    {
+      id: "A16",
+      category: "Accounting",
+      type: "mcq",
+      text: "Deferred revenue on the balance sheet is classified as:",
+      options: [
+        "An asset",
+        "A liability",
+        "Equity",
+        "Revenue"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "A17",
+      category: "Accounting",
+      type: "mcq",
+      text: "Which statement is TRUE about the statement of cash flows?",
+      options: [
+        "It reports only operating activities",
+        "It reconciles beginning and ending cash balances",
+        "It replaces the income statement",
+        "It excludes investing activities"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "A18",
+      category: "Accounting",
+      type: "numeric",
+      text: "A company’s net income is 80,000 and average equity is 400,000. What is return on equity (ROE) in % (round to 1 decimal)?",
+      options: [],
+      correctValue: "20.0"
+    },
+    {
+      id: "A19",
+      category: "Accounting",
+      type: "numeric",
+      text: "A company’s net income is 60,000 and net sales are 300,000. What is net profit margin in % (round to 1 decimal)?",
+      options: [],
+      correctValue: "20.0"
+    },
+    {
+      id: "A20",
+      category: "Accounting",
+      type: "numeric",
+      text: "Average accounts receivable = 50,000 and annual credit sales = 300,000. What is days sales outstanding (DSO) in days (use 365 days, round to 1 decimal)?",
+      options: [],
+      correctValue: "60.8"
+    },
+
+    /* Extra Accounting A21–A50 */
+    {
+      id: "A21",
+      category: "Accounting",
+      type: "numeric",
+      text: "Selling price per unit = 50; variable cost per unit = 30; fixed costs = 40,000. What is the break-even point in units?",
+      options: [],
+      correctValue: "2000"
+    },
+    {
+      id: "A22",
+      category: "Accounting",
+      type: "numeric",
+      text: "Selling price per unit = 40; variable cost per unit = 24. What is the contribution margin per unit?",
+      options: [],
+      correctValue: "16"
+    },
+    {
+      id: "A23",
+      category: "Accounting",
+      type: "numeric",
+      text: "Sales = 600,000; COGS = 360,000; operating expenses = 150,000. What is operating income?",
+      options: [],
+      correctValue: "90000"
+    },
+    {
+      id: "A24",
+      category: "Accounting",
+      type: "numeric",
+      text: "Net income = 70,000; depreciation expense = 10,000; increase in accounts receivable = 5,000; decrease in accounts payable = 3,000. What is cash flow from operations (indirect method)?",
+      options: [],
+      correctValue: "72000"
+    },
+    {
+      id: "A25",
+      category: "Accounting",
+      type: "numeric",
+      text: "EBIT = 120,000; Interest expense = 30,000. What is the interest coverage ratio (EBIT / Interest)?",
+      options: [],
+      correctValue: "4.00"
+    },
+    {
+      id: "A26",
+      category: "Accounting",
+      type: "numeric",
+      text: "Net sales = 500,000; average total assets = 250,000. What is asset turnover (round to 2 decimals)?",
+      options: [],
+      correctValue: "2.00"
+    },
+    {
+      id: "A27",
+      category: "Accounting",
+      type: "numeric",
+      text: "Net sales on credit = 600,000; average accounts receivable = 75,000. What is receivables turnover (round to 2 decimals)?",
+      options: [],
+      correctValue: "8.00"
+    },
+    {
+      id: "A28",
+      category: "Accounting",
+      type: "numeric",
+      text: "COGS = 420,000; average accounts payable = 70,000. What is days payable outstanding (DPO) using 365 days (round to 1 decimal)?",
+      options: [],
+      correctValue: "60.8"
+    },
+    {
+      id: "A29",
+      category: "Accounting",
+      type: "numeric",
+      text: "Net income = 90,000; average total assets = 600,000. What is return on assets (ROA) in % (round to 1 decimal)?",
+      options: [],
+      correctValue: "15.0"
+    },
+    {
+      id: "A30",
+      category: "Accounting",
+      type: "numeric",
+      text: "Sales = 750,000; variable costs = 450,000; fixed costs = 180,000. What is the operating profit?",
+      options: [],
+      correctValue: "120000"
+    },
+    {
+      id: "A31",
+      category: "Accounting",
+      type: "mcq",
+      text: "Which of the following is a contra-asset account?",
+      options: [
+        "Accounts payable",
+        "Accumulated depreciation",
+        "Retained earnings",
+        "Prepaid insurance"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "A32",
+      category: "Accounting",
+      type: "mcq",
+      text: "The matching principle in accounting requires that:",
+      options: [
+        "Revenues be recorded only when cash is received",
+        "Expenses be recorded in the period in which they help generate revenues",
+        "Assets always equal liabilities plus equity",
+        "Cash inflows equal cash outflows"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "A33",
+      category: "Accounting",
+      type: "mcq",
+      text: "The double-entry system means:",
+      options: [
+        "Each transaction affects at least two accounts",
+        "All accounts have two balances",
+        "Assets are recorded twice",
+        "Every journal entry must involve cash"
+      ],
+      correctIndex: 0
+    },
+    {
+      id: "A34",
+      category: "Accounting",
+      type: "mcq",
+      text: "Goodwill is recorded when:",
+      options: [
+        "A company internally generates a strong brand",
+        "A company buys another company for more than the fair value of net assets",
+        "Market share increases",
+        "A patent is acquired"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "A35",
+      category: "Accounting",
+      type: "mcq",
+      text: "Which statement about impairment of a long-lived asset is TRUE?",
+      options: [
+        "Impairment increases the carrying value of an asset",
+        "Impairment loss is recognized when carrying amount exceeds recoverable amount",
+        "Impairment is the same as routine depreciation",
+        "Impairment never affects the income statement"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "A36",
+      category: "Accounting",
+      type: "mcq",
+      text: "Capitalizing an expenditure instead of expensing it immediately:",
+      options: [
+        "Decreases assets and increases expenses in the current period",
+        "Increases assets and spreads expense over future periods",
+        "Has no effect on total assets",
+        "Always violates GAAP/IFRS"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "A37",
+      category: "Accounting",
+      type: "mcq",
+      text: "Under FIFO (first-in, first-out), in a period of rising prices:",
+      options: [
+        "COGS is higher and ending inventory is lower",
+        "COGS is lower and ending inventory is higher",
+        "COGS and ending inventory are unaffected",
+        "COGS equals LIFO COGS"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "A38",
+      category: "Accounting",
+      type: "mcq",
+      text: "Cash equivalents typically include:",
+      options: [
+        "Accounts receivable",
+        "Inventory",
+        "Short-term, highly liquid investments with maturities of three months or less",
+        "Long-term bonds held to maturity"
+      ],
+      correctIndex: 2
+    },
+    {
+      id: "A39",
+      category: "Accounting",
+      type: "mcq",
+      text: "Adjusting entries at period end are used to:",
+      options: [
+        "Record transactions that involve cash only",
+        "Update accounts for accruals and deferrals before financial statements",
+        "Eliminate all temporary accounts",
+        "Record stock splits"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "A40",
+      category: "Accounting",
+      type: "mcq",
+      text: "Which transaction affects only the statement of cash flows and not the income statement directly?",
+      options: [
+        "Payment of wages",
+        "Payment of dividends to shareholders",
+        "Recording depreciation expense",
+        "Accruing interest expense"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "A41",
+      category: "Accounting",
+      type: "numeric",
+      text: "Selling price per unit = 25; variable cost per unit = 15; fixed costs = 100,000. What is the break-even sales revenue (in currency, not units)?",
+      options: [],
+      correctValue: "250000"
+    },
+    {
+      id: "A42",
+      category: "Accounting",
+      type: "numeric",
+      text: "Budgeted sales = 500,000; break-even sales = 350,000. What is the margin of safety in % (round to 1 decimal)?",
+      options: [],
+      correctValue: "30.0"
+    },
+    {
+      id: "A43",
+      category: "Accounting",
+      type: "numeric",
+      text: "A company buys equipment for 60,000; useful life 5 years; no salvage value. After 2 full years of straight-line depreciation, what is the net book value?",
+      options: [],
+      correctValue: "36000"
+    },
+    {
+      id: "A44",
+      category: "Accounting",
+      type: "numeric",
+      text: "Sales = 900,000; COGS = 540,000; gross margin percentage = ? (round to 1 decimal, in %).",
+      options: [],
+      correctValue: "40.0"
+    },
+    {
+      id: "A45",
+      category: "Accounting",
+      type: "numeric",
+      text: "Total liabilities = 450,000; total assets = 750,000. What is the debt ratio (liabilities/assets) as a decimal (round to 2 decimals)?",
+      options: [],
+      correctValue: "0.60"
+    },
+    {
+      id: "A46",
+      category: "Accounting",
+      type: "mcq",
+      text: "Which account normally has a credit balance?",
+      options: [
+        "Cash",
+        "Accounts receivable",
+        "Common stock",
+        "Prepaid rent"
+      ],
+      correctIndex: 2
+    },
+    {
+      id: "A47",
+      category: "Accounting",
+      type: "mcq",
+      text: "Which basis of accounting does IFRS and US GAAP require for external reporting?",
+      options: [
+        "Cash basis",
+        "Accrual basis",
+        "Tax basis",
+        "Hybrid basis of cash and accrual"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "A48",
+      category: "Accounting",
+      type: "mcq",
+      text: "Which statement best describes retained earnings?",
+      options: [
+        "Cash available to pay shareholders",
+        "Cumulative net income minus dividends",
+        "Total contributed capital",
+        "Total market value of equity"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "A49",
+      category: "Accounting",
+      type: "mcq",
+      text: "Which of the following transactions will increase both an asset and equity?",
+      options: [
+        "Paying cash for inventory",
+        "Issuing shares for cash",
+        "Paying a cash dividend",
+        "Recording depreciation expense"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "A50",
+      category: "Accounting",
+      type: "mcq",
+      text: "Which ratio is primarily used to assess a firm’s liquidity?",
+      options: [
+        "Current ratio",
+        "Return on equity",
+        "Earnings per share",
+        "Price-earnings ratio"
+      ],
+      correctIndex: 0
+    },
+
+    /* ===================== FINANCE (F1–F50) ===================== */
+    {
+      id: "F1",
+      category: "Finance",
+      type: "numeric",
+      text: "You invest 10,000 at 6% annually for 5 years. What is the future value (nearest whole number)?",
+      options: [],
+      correctValue: "13382"
+    },
+    {
+      id: "F2",
+      category: "Finance",
+      type: "numeric",
+      text: "You invest 5,000 at 10% annually for 2 years. What is the future value (nearest whole number)?",
+      options: [],
+      correctValue: "6050"
+    },
+    {
+      id: "F3",
+      category: "Finance",
+      type: "numeric",
+      text: "You will receive 25,000 in 7 years. The discount rate is 8% annually. What is the present value (nearest whole number)?",
+      options: [],
+      correctValue: "14500"
+    },
+    {
+      id: "F4",
+      category: "Finance",
+      type: "numeric",
+      text: "You will receive 10,000 in 3 years. The discount rate is 5% annually. What is the present value (nearest whole number)?",
+      options: [],
+      correctValue: "8638"
+    },
+    {
+      id: "F5",
+      category: "Finance",
+      type: "numeric",
+      text: "You deposit 2,000 at the end of each year for 5 years into an account that earns 6% annually. What is the future value of this ordinary annuity (nearest whole number)?",
+      options: [],
+      correctValue: "11274"
+    },
+    {
+      id: "F6",
+      category: "Finance",
+      type: "numeric",
+      text: "A bond has face value 1,000, annual coupon rate 5%, and 10 years to maturity. Annual coupon payments. What is the annual coupon in dollars?",
+      options: [],
+      correctValue: "50"
+    },
+    {
+      id: "F7",
+      category: "Finance",
+      type: "mcq",
+      text: "Which Excel function is normally used to compute the periodic payment of a loan given rate, nper, and PV?",
+      options: ["PV", "PMT", "NPV", "FV"],
+      correctIndex: 1
+    },
+    {
+      id: "F8",
+      category: "Finance",
+      type: "mcq",
+      text: "The NPV decision rule says you should:",
+      options: [
+        "Accept a project if NPV > 0",
+        "Accept a project if NPV < 0",
+        "Accept projects only if IRR is negative",
+        "Ignore NPV and use payback period only"
+      ],
+      correctIndex: 0
+    },
+    {
+      id: "F9",
+      category: "Finance",
+      type: "numeric",
+      text: "A portfolio invests 40% in asset A (expected return 8%) and 60% in asset B (expected return 12%). What is the portfolio expected return in % (one decimal)?",
+      options: [],
+      correctValue: "10.4"
+    },
+    {
+      id: "F10",
+      category: "Finance",
+      type: "numeric",
+      text: "Weighted average of 8% with weight 0.6 and 12% with weight 0.4 equals what % (one decimal)?",
+      options: [],
+      correctValue: "9.6"
+    },
+    {
+      id: "F11",
+      category: "Finance",
+      type: "mcq",
+      text: "Which of the following best describes the internal rate of return (IRR)?",
+      options: [
+        "The rate that sets NPV equal to zero",
+        "The average of the discount rates used",
+        "The coupon rate on the firm’s debt",
+        "The payback period in years"
+      ],
+      correctIndex: 0
+    },
+    {
+      id: "F12",
+      category: "Finance",
+      type: "mcq",
+      text: "If a project has NPV > 0 at the firm’s cost of capital, what does that imply?",
+      options: [
+        "The project destroys value",
+        "The project adds value to the firm",
+        "The project must be rejected",
+        "The project has IRR < cost of capital"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "F13",
+      category: "Finance",
+      type: "mcq",
+      text: "Which statement about the weighted average cost of capital (WACC) is TRUE?",
+      options: [
+        "Higher cost of debt always lowers WACC",
+        "WACC is independent of the firm’s capital structure",
+        "Using cheaper debt (below current WACC) can lower WACC",
+        "Equity is always cheaper than debt"
+      ],
+      correctIndex: 2
+    },
+    {
+      id: "F14",
+      category: "Finance",
+      type: "numeric",
+      text: "You invest 1,000 each year for 3 years at 8% (ordinary annuity). What is the future value (nearest whole number)?",
+      options: [],
+      correctValue: "3246"
+    },
+    {
+      id: "F15",
+      category: "Finance",
+      type: "numeric",
+      text: "You invest 1,000 each year for 3 years at 8%, with the first payment today (annuity due). What is the future value (nearest whole number)?",
+      options: [],
+      correctValue: "3506"
+    },
+    {
+      id: "F16",
+      category: "Finance",
+      type: "mcq",
+      text: "Which Excel function is best for computing NPV when cash flows occur at regular intervals?",
+      options: ["NPV", "XNPV", "IRR", "XIRR"],
+      correctIndex: 0
+    },
+    {
+      id: "F17",
+      category: "Finance",
+      type: "mcq",
+      text: "Which Excel function is best for computing IRR when cash flows occur on irregular dates?",
+      options: ["IRR", "XIRR", "NPV", "RATE"],
+      correctIndex: 1
+    },
+    {
+      id: "F18",
+      category: "Finance",
+      type: "numeric",
+      text: "A project requires an initial outlay of 50,000 and returns 20,000 per year for 3 years. Ignoring discounting, what is the simple payback period in years?",
+      options: [],
+      correctValue: "2.5"
+    },
+    {
+      id: "F19",
+      category: "Finance",
+      type: "mcq",
+      text: "Which of the following is a disadvantage of the payback period method?",
+      options: [
+        "It considers the time value of money",
+        "It ignores cash flows after the payback period",
+        "It requires detailed discounting calculations",
+        "It is difficult to compute"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "F20",
+      category: "Finance",
+      type: "numeric",
+      text: "You invest 5,000 today and receive 7,500 in 4 years. What is the annual rate of return in % (one decimal, approximate)?",
+      options: [],
+      correctValue: "10.7"
+    },
+
+    /* Extra Finance F21–F50 */
+    {
+      id: "F21",
+      category: "Finance",
+      type: "numeric",
+      text: "You invest 8,000 at 7% annually for 4 years. What is the future value (nearest whole number)?",
+      options: [],
+      correctValue: "10480"
+    },
+    {
+      id: "F22",
+      category: "Finance",
+      type: "numeric",
+      text: "You invest 12,000 today and expect 15,000 in 3 years. What is the annual return in % (one decimal, approximate)?",
+      options: [],
+      correctValue: "7.7"
+    },
+    {
+      id: "F23",
+      category: "Finance",
+      type: "numeric",
+      text: "A bond with face value 1,000 has a coupon rate of 4% paid annually and 6 years to maturity. What annual coupon does it pay?",
+      options: [],
+      correctValue: "40"
+    },
+    {
+      id: "F24",
+      category: "Finance",
+      type: "numeric",
+      text: "You want 50,000 in 10 years. If the discount rate is 6% annually, what is the amount you must invest today (nearest whole number)?",
+      options: [],
+      correctValue: "27984"
+    },
+    {
+      id: "F25",
+      category: "Finance",
+      type: "numeric",
+      text: "You pay 15,000 for an investment that will return 6,000 per year for 3 years (ordinary annuity). Ignoring discounting, what is the simple payback period in years?",
+      options: [],
+      correctValue: "2.5"
+    },
+    {
+      id: "F26",
+      category: "Finance",
+      type: "mcq",
+      text: "Which of the following best describes diversification?",
+      options: [
+        "Investing in a single high-risk asset",
+        "Combining assets to reduce unsystematic risk",
+        "Maximizing systematic risk",
+        "Holding only government bonds"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "F27",
+      category: "Finance",
+      type: "mcq",
+      text: "Which risk is typically NOT reduced by holding a diversified portfolio?",
+      options: [
+        "Firm-specific risk",
+        "Unsystematic risk",
+        "Market (systematic) risk",
+        "Idiosyncratic risk"
+      ],
+      correctIndex: 2
+    },
+    {
+      id: "F28",
+      category: "Finance",
+      type: "mcq",
+      text: "In the CAPM, the beta of a stock measures:",
+      options: [
+        "Total risk of the stock",
+        "Systematic risk relative to the market",
+        "Unsystematic risk",
+        "Liquidity risk only"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "F29",
+      category: "Finance",
+      type: "numeric",
+      text: "A project has initial cost 30,000 and expected cash inflows 12,000 per year for 3 years. If the discount rate is 8%, what is the NPV (nearest whole number)?",
+      options: [],
+      correctValue: "1268"
+    },
+    {
+      id: "F30",
+      category: "Finance",
+      type: "mcq",
+      text: "Which of the following is most likely to increase a firm’s WACC?",
+      options: [
+        "Replacing equity with cheaper debt",
+        "Reducing business risk",
+        "Increasing the target debt-to-equity ratio",
+        "Issuing equity when it is expensive relative to debt"
+      ],
+      correctIndex: 3
+    },
+    {
+      id: "F31",
+      category: "Finance",
+      type: "numeric",
+      text: "You deposit 3,000 at the end of each year for 6 years at 5% interest. What is the future value (nearest whole number)?",
+      options: [],
+      correctValue: "20826"
+    },
+    {
+      id: "F32",
+      category: "Finance",
+      type: "numeric",
+      text: "You will receive 4,000 per year for 5 years, starting one year from now. The discount rate is 7%. What is the present value (nearest whole number)?",
+      options: [],
+      correctValue: "17096"
+    },
+    {
+      id: "F33",
+      category: "Finance",
+      type: "mcq",
+      text: "Which Excel function would you use to compute the rate of return per period given nper, pmt, pv, and fv?",
+      options: ["RATE", "IRR", "NPV", "XIRR"],
+      correctIndex: 0
+    },
+    {
+      id: "F34",
+      category: "Finance",
+      type: "mcq",
+      text: "Which measure focuses on the average cash gain per dollar invested, assuming all cash flows are reinvested at the IRR?",
+      options: [
+        "NPV",
+        "Payback period",
+        "Accounting rate of return",
+        "IRR"
+      ],
+      correctIndex: 3
+    },
+    {
+      id: "F35",
+      category: "Finance",
+      type: "numeric",
+      text: "A firm has debt of 200,000 at 5% and equity of 300,000. The cost of equity is 12%. Ignore taxes. What is WACC in % (one decimal)?",
+      options: [],
+      correctValue: "9.0"
+    },
+    {
+      id: "F36",
+      category: "Finance",
+      type: "numeric",
+      text: "You invest 2,500 at the beginning of each year for 4 years at 6% (annuity due). What is the future value (nearest whole number)?",
+      options: [],
+      correctValue: "11244"
+    },
+    {
+      id: "F37",
+      category: "Finance",
+      type: "numeric",
+      text: "You buy a bond for 950 with face value 1,000 and annual coupon 40. There are 5 years to maturity. What is the current yield (coupon / price) in % (one decimal)?",
+      options: [],
+      correctValue: "4.2"
+    },
+    {
+      id: "F38",
+      category: "Finance",
+      type: "mcq",
+      text: "Which of the following is a limitation of IRR?",
+      options: [
+        "It uses time value of money",
+        "It can have multiple values when cash flows change sign more than once",
+        "It is expressed as a percentage",
+        "It always agrees with NPV"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "F39",
+      category: "Finance",
+      type: "mcq",
+      text: "In capital budgeting, a mutually exclusive project is one where:",
+      options: [
+        "Only one project among alternatives can be chosen",
+        "All projects must be chosen",
+        "Projects are independent",
+        "Projects have identical cash flows"
+      ],
+      correctIndex: 0
+    },
+    {
+      id: "F40",
+      category: "Finance",
+      type: "numeric",
+      text: "If the nominal annual interest rate is 8% with monthly compounding, what is the monthly rate as a decimal (round to 4 decimals)?",
+      options: [],
+      correctValue: "0.0067"
+    },
+    {
+      id: "F41",
+      category: "Finance",
+      type: "numeric",
+      text: "A stock is expected to pay a dividend of 2 next year, growing at 4% indefinitely. If the required return is 9%, what is the stock’s value using the Gordon growth model (nearest whole number)?",
+      options: [],
+      correctValue: "40"
+    },
+    {
+      id: "F42",
+      category: "Finance",
+      type: "mcq",
+      text: "Which of the following is an example of systematic risk?",
+      options: [
+        "A fire at a single factory",
+        "Loss of a key customer",
+        "A recession affecting all companies",
+        "Product liability lawsuit at one firm"
+      ],
+      correctIndex: 2
+    },
+    {
+      id: "F43",
+      category: "Finance",
+      type: "mcq",
+      text: "Which type of bond is most sensitive to interest rate changes, all else equal?",
+      options: [
+        "Short-maturity, high-coupon bond",
+        "Long-maturity, low-coupon bond",
+        "Short-maturity, zero-coupon bond",
+        "Floating-rate bond"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "F44",
+      category: "Finance",
+      type: "numeric",
+      text: "A project costs 100,000 and yields cash flows of 40,000, 40,000, and 40,000 in years 1, 2, and 3. At 10% discount rate, is NPV positive or negative?",
+      options: [],
+      correctValue: "positive"
+    },
+    {
+      id: "F45",
+      category: "Finance",
+      type: "mcq",
+      text: "Holding cash instead of investing it usually:",
+      options: [
+        "Increases financial risk but boosts return",
+        "Reduces liquidity risk but can lower expected return",
+        "Eliminates all risk and maximizes return",
+        "Has no impact on the firm’s risk or return"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "F46",
+      category: "Finance",
+      type: "numeric",
+      text: "You borrow 50,000 at 6% annual interest, to be repaid in equal annual payments over 5 years. Is the first year’s payment larger, smaller, or equal to later payments?",
+      options: [],
+      correctValue: "equal"
+    },
+    {
+      id: "F47",
+      category: "Finance",
+      type: "mcq",
+      text: "In Excel, NPV(rate, value1, value2, ...) assumes that:",
+      options: [
+        "Cash flows occur at irregular dates",
+        "All cash flows occur at the beginning of each period",
+        "All cash flows occur at the end of each period",
+        "The first value is the initial outlay at time 0"
+      ],
+      correctIndex: 2
+    },
+    {
+      id: "F48",
+      category: "Finance",
+      type: "mcq",
+      text: "XNPV in Excel differs from NPV because:",
+      options: [
+        "It assumes equal time periods",
+        "It uses actual dates for each cash flow",
+        "It cannot handle negative cash flows",
+        "It ignores the discount rate"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "F49",
+      category: "Finance",
+      type: "numeric",
+      text: "You invest 1,000 in a risky asset that can be worth either 1,500 or 800 next year with equal probability. What is the expected value next year?",
+      options: [],
+      correctValue: "1150"
+    },
+    {
+      id: "F50",
+      category: "Finance",
+      type: "mcq",
+      text: "Which of the following best describes the payback rule?",
+      options: [
+        "Choose projects with the highest IRR",
+        "Choose projects that recover the initial investment in the shortest time",
+        "Choose projects with the highest NPV",
+        "Choose projects with the longest payback period"
+      ],
+      correctIndex: 1
+    },
+
+    /* ===================== STATISTICS (S1–S50) ===================== */
+    {
+      id: "S1",
+      category: "Statistics",
+      type: "mcq",
+      text: "A normal distribution has mean 100 and standard deviation 15. What is the z-score of 130?",
+      options: ["1.0", "1.5", "2.0", "3.0"],
+      correctIndex: 2
+    },
+    {
+      id: "S2",
+      category: "Statistics",
+      type: "numeric",
+      text: "Population standard deviation σ = 16, sample size n = 64. What is the standard error of the mean?",
+      options: [],
+      correctValue: "2"
+    },
+    {
+      id: "S3",
+      category: "Statistics",
+      type: "mcq",
+      text: "Which of the following is NOT a measure of central tendency?",
+      options: ["Mean", "Median", "Mode", "Standard deviation"],
+      correctIndex: 3
+    },
+    {
+      id: "S4",
+      category: "Statistics",
+      type: "mcq",
+      text: "Correlation coefficient r = 0.8. What is R²?",
+      options: ["0.64", "0.80", "0.90", "1.00"],
+      correctIndex: 0
+    },
+    {
+      id: "S5",
+      category: "Statistics",
+      type: "mcq",
+      text: "Which of the following statements about a p-value of 0.03 (two-sided test) at α = 0.05 is correct?",
+      options: [
+        "Fail to reject the null hypothesis",
+        "Reject the null hypothesis",
+        "The null hypothesis is definitely true",
+        "The alternative hypothesis is definitely false"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "S6",
+      category: "Statistics",
+      type: "numeric",
+      text: "Population mean μ = 50, σ = 10, sample size n = 25. What is the standard error of the sample mean?",
+      options: [],
+      correctValue: "2"
+    },
+    {
+      id: "S7",
+      category: "Statistics",
+      type: "mcq",
+      text: "If events A and B are independent, which is TRUE?",
+      options: [
+        "P(A and B) = P(A) + P(B)",
+        "P(A and B) = P(A)P(B)",
+        "P(A|B) = 0",
+        "P(B) = 0"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "S8",
+      category: "Statistics",
+      type: "mcq",
+      text: "Type I error occurs when:",
+      options: [
+        "You reject a false null hypothesis",
+        "You fail to reject a false null hypothesis",
+        "You reject a true null hypothesis",
+        "You accept a true null hypothesis"
+      ],
+      correctIndex: 2
+    },
+    {
+      id: "S9",
+      category: "Statistics",
+      type: "mcq",
+      text: "For a normal distribution, approximately what percentage of observations lie within ±2 standard deviations of the mean?",
+      options: ["68%", "90%", "95%", "99.7%"],
+      correctIndex: 2
+    },
+    {
+      id: "S10",
+      category: "Statistics",
+      type: "numeric",
+      text: "In a sample, mean = 80 and standard deviation = 12. What is the z-score of an observation x = 92? (round to 2 decimals)",
+      options: [],
+      correctValue: "1.00"
+    },
+    {
+      id: "S11",
+      category: "Statistics",
+      type: "mcq",
+      text: "The Central Limit Theorem says that for large n, the sampling distribution of the sample mean is approximately:",
+      options: [
+        "Uniform, regardless of the population",
+        "Normal, regardless of the population",
+        "Exponential",
+        "Binomial"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "S12",
+      category: "Statistics",
+      type: "mcq",
+      text: "Which statistic measures linear association between two quantitative variables?",
+      options: ["Mean", "Variance", "Correlation coefficient", "Median"],
+      correctIndex: 2
+    },
+    {
+      id: "S13",
+      category: "Statistics",
+      type: "numeric",
+      text: "Correlation r = 0.5. What is R² (round to 2 decimals)?",
+      options: [],
+      correctValue: "0.25"
+    },
+    {
+      id: "S14",
+      category: "Statistics",
+      type: "mcq",
+      text: "In simple linear regression, the slope coefficient measures:",
+      options: [
+        "Change in x for a 1-unit increase in y",
+        "Change in y for a 1-unit increase in x",
+        "Mean of y",
+        "Variance of y"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "S15",
+      category: "Statistics",
+      type: "mcq",
+      text: "A 95% confidence interval for a mean becomes narrower when:",
+      options: [
+        "Sample size decreases",
+        "Confidence level increases",
+        "Sample size increases",
+        "Population variance increases"
+      ],
+      correctIndex: 2
+    },
+    {
+      id: "S16",
+      category: "Statistics",
+      type: "numeric",
+      text: "A sample mean is 100 with standard error 5. For a 95% CI using z = 1.96, what is the half-width of the interval (margin of error)?",
+      options: [],
+      correctValue: "9.8"
+    },
+    {
+      id: "S17",
+      category: "Statistics",
+      type: "mcq",
+      text: "If you increase the sample size while holding everything else constant, the standard error of the mean:",
+      options: ["Increases", "Decreases", "Stays the same", "Becomes zero"],
+      correctIndex: 1
+    },
+    {
+      id: "S18",
+      category: "Statistics",
+      type: "mcq",
+      text: "Which of the following is a property of the sample mean?",
+      options: [
+        "It is always equal to the population mean",
+        "It is an unbiased estimator of the population mean",
+        "It is always larger than the population mean",
+        "It is always smaller than the population mean"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "S19",
+      category: "Statistics",
+      type: "numeric",
+      text: "Variance of a dataset is 25. What is the standard deviation?",
+      options: [],
+      correctValue: "5"
+    },
+    {
+      id: "S20",
+      category: "Statistics",
+      type: "mcq",
+      text: "Which test would you typically use to compare the means of two independent groups (with unknown but equal variances)?",
+      options: [
+        "Z-test for proportions",
+        "Two-sample t-test",
+        "Chi-square test",
+        "ANOVA F-test"
+      ],
+      correctIndex: 1
+    },
+
+    /* Extra Statistics S21–S50 */
+    {
+      id: "S21",
+      category: "Statistics",
+      type: "numeric",
+      text: "A dataset has observations: 4, 6, 9, 11. What is the sample mean?",
+      options: [],
+      correctValue: "7.5"
+    },
+    {
+      id: "S22",
+      category: "Statistics",
+      type: "numeric",
+      text: "A dataset has observations: 2, 5, 5, 8, 10. What is the median?",
+      options: [],
+      correctValue: "5"
+    },
+    {
+      id: "S23",
+      category: "Statistics",
+      type: "mcq",
+      text: "Which of these is most affected by extreme outliers?",
+      options: ["Mean", "Median", "Mode", "Interquartile range"],
+      correctIndex: 0
+    },
+    {
+      id: "S24",
+      category: "Statistics",
+      type: "numeric",
+      text: "If P(A) = 0.3 and P(B) = 0.4 and A and B are mutually exclusive, what is P(A or B)?",
+      options: [],
+      correctValue: "0.7"
+    },
+    {
+      id: "S25",
+      category: "Statistics",
+      type: "mcq",
+      text: "The law of large numbers says that as sample size increases:",
+      options: [
+        "The sample mean tends to get closer to the population mean",
+        "The population variance becomes zero",
+        "The sample mean diverges from the population mean",
+        "Sampling becomes impossible"
+      ],
+      correctIndex: 0
+    },
+    {
+      id: "S26",
+      category: "Statistics",
+      type: "numeric",
+      text: "For a fair coin, what is the probability of getting exactly 2 heads in 3 tosses?",
+      options: [],
+      correctValue: "0.375"
+    },
+    {
+      id: "S27",
+      category: "Statistics",
+      type: "mcq",
+      text: "Which distribution is often used to model the number of occurrences in a fixed interval (e.g., arrivals per hour)?",
+      options: ["Normal", "Poisson", "Uniform", "Exponential"],
+      correctIndex: 1
+    },
+    {
+      id: "S28",
+      category: "Statistics",
+      type: "mcq",
+      text: "Which distribution is typically used for modeling the waiting time between events?",
+      options: ["Normal", "Poisson", "Exponential", "Binomial"],
+      correctIndex: 2
+    },
+    {
+      id: "S29",
+      category: "Statistics",
+      type: "numeric",
+      text: "If r = −0.6 between two variables, what is R² (round to 2 decimals)?",
+      options: [],
+      correctValue: "0.36"
+    },
+    {
+      id: "S30",
+      category: "Statistics",
+      type: "mcq",
+      text: "A 99% confidence interval compared with a 95% confidence interval (same data) will be:",
+      options: [
+        "Narrower",
+        "Wider",
+        "Identical",
+        "Centered at a different mean"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "S31",
+      category: "Statistics",
+      type: "numeric",
+      text: "Sample mean = 20, sample standard deviation = 4, sample size = 25. What is the standard error of the mean?",
+      options: [],
+      correctValue: "0.8"
+    },
+    {
+      id: "S32",
+      category: "Statistics",
+      type: "mcq",
+      text: "When population variance is unknown and sample size is small (n < 30), which distribution is typically used for inference on the mean?",
+      options: ["Normal", "t-distribution", "Chi-square", "F-distribution"],
+      correctIndex: 1
+    },
+    {
+      id: "S33",
+      category: "Statistics",
+      type: "numeric",
+      text: "You roll a fair six-sided die once. What is the probability of getting an even number?",
+      options: [],
+      correctValue: "0.5"
+    },
+    {
+      id: "S34",
+      category: "Statistics",
+      type: "mcq",
+      text: "The p-value in hypothesis testing represents:",
+      options: [
+        "The probability the null is true",
+        "The probability of observing a result at least as extreme as the sample, assuming the null is true",
+        "The probability the alternative is false",
+        "Always 1 − α"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "S35",
+      category: "Statistics",
+      type: "numeric",
+      text: "In a normal distribution, mean = 0 and SD = 1. What proportion of observations lie between −1 and +1?",
+      options: [],
+      correctValue: "0.68"
+    },
+    {
+      id: "S36",
+      category: "Statistics",
+      type: "mcq",
+      text: "Which of the following statistics measures spread or variability?",
+      options: ["Mean", "Median", "Standard deviation", "Mode"],
+      correctIndex: 2
+    },
+    {
+      id: "S37",
+      category: "Statistics",
+      type: "mcq",
+      text: "The null hypothesis in a two-sample test of means usually states that:",
+      options: [
+        "The two population means are equal",
+        "The two population means are different",
+        "The sample means are equal",
+        "The variances are equal"
+      ],
+      correctIndex: 0
+    },
+    {
+      id: "S38",
+      category: "Statistics",
+      type: "numeric",
+      text: "If the 95% confidence interval for a mean is (10, 14), what is the midpoint (the sample mean)?",
+      options: [],
+      correctValue: "12"
+    },
+    {
+      id: "S39",
+      category: "Statistics",
+      type: "mcq",
+      text: "Which chart is most appropriate for showing the distribution of a quantitative variable?",
+      options: ["Bar chart", "Histogram", "Pie chart", "Stacked bar chart"],
+      correctIndex: 1
+    },
+    {
+      id: "S40",
+      category: "Statistics",
+      type: "mcq",
+      text: "Which of these is an example of a categorical (qualitative) variable?",
+      options: ["Age in years", "Income in dollars", "Marital status", "Weight in kg"],
+      correctIndex: 2
+    },
+    {
+      id: "S41",
+      category: "Statistics",
+      type: "numeric",
+      text: "A sample of size n = 100 has mean 50 and standard deviation 10. What is the approximate 95% CI for the mean using z = 1.96? Give the half-width (margin of error).",
+      options: [],
+      correctValue: "1.96"
+    },
+    {
+      id: "S42",
+      category: "Statistics",
+      type: "mcq",
+      text: "Which test is typically used to test independence between two categorical variables?",
+      options: ["t-test", "z-test", "Chi-square test", "F-test"],
+      correctIndex: 2
+    },
+    {
+      id: "S43",
+      category: "Statistics",
+      type: "numeric",
+      text: "If sample variance s² = 9, what is the sample standard deviation?",
+      options: [],
+      correctValue: "3"
+    },
+    {
+      id: "S44",
+      category: "Statistics",
+      type: "mcq",
+      text: "In linear regression, the intercept represents:",
+      options: [
+        "The change in y for a 1-unit increase in x",
+        "The predicted value of y when x = 0",
+        "The slope of the line",
+        "The correlation between x and y"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "S45",
+      category: "Statistics",
+      type: "mcq",
+      text: "The F-test in ANOVA is used to:",
+      options: [
+        "Compare variances of two groups only",
+        "Test whether at least one group mean differs from others",
+        "Estimate correlation",
+        "Test normality"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "S46",
+      category: "Statistics",
+      type: "numeric",
+      text: "You draw a simple random sample of 400 observations from a large population. The sample proportion of successes is 0.6. What is the standard error of the sample proportion (round to 3 decimals)?",
+      options: [],
+      correctValue: "0.024"
+    },
+    {
+      id: "S47",
+      category: "Statistics",
+      type: "mcq",
+      text: "Which of the following is an assumption of many parametric tests (like the t-test)?",
+      options: [
+        "Data are highly skewed",
+        "Observations are independent",
+        "Sample size must always be below 30",
+        "Population variance is zero"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "S48",
+      category: "Statistics",
+      type: "mcq",
+      text: "A residual in regression analysis is defined as:",
+      options: [
+        "Predicted y minus observed y",
+        "Observed y minus predicted y",
+        "Observed x minus predicted x",
+        "The correlation between x and y"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "S49",
+      category: "Statistics",
+      type: "numeric",
+      text: "If the probability of success in a Bernoulli trial is p = 0.3, what is the expected value of the number of successes in 10 trials?",
+      options: [],
+      correctValue: "3"
+    },
+    {
+      id: "S50",
+      category: "Statistics",
+      type: "mcq",
+      text: "Which sampling method gives every member of the population an equal chance of being selected?",
+      options: ["Convenience sampling", "Judgment sampling", "Simple random sampling", "Quota sampling"],
+      correctIndex: 2
+    },
+
+    /* ===================== ECONOMICS (E1–E50) ===================== */
+    {
+      id: "E1",
+      category: "Economics",
+      type: "mcq",
+      text: "Demand: Q = 100 − 2P. What is P when Q = 40?",
+      options: ["20", "25", "30", "40"],
+      correctIndex: 0
+    },
+    {
+      id: "E2",
+      category: "Economics",
+      type: "numeric",
+      text: "Nominal GDP = 1,000 and real GDP = 800 (base-year prices). What is the GDP deflator (index, base=100)?",
+      options: [],
+      correctValue: "125"
+    },
+    {
+      id: "E3",
+      category: "Economics",
+      type: "mcq",
+      text: "Price elasticity of demand is −1.5. A 10% increase in price leads to quantity demanded changing by approximately:",
+      options: ["−15%", "−10%", "−1.5%", "+15%"],
+      correctIndex: 0
+    },
+    {
+      id: "E4",
+      category: "Economics",
+      type: "mcq",
+      text: "In perfect competition, a profit-maximizing firm chooses output where:",
+      options: [
+        "Price equals average total cost",
+        "Price equals marginal cost",
+        "Price equals marginal revenue above ATC",
+        "Price equals zero"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "E5",
+      category: "Economics",
+      type: "numeric",
+      text: "CPI rises from 120 to 132. What is the inflation rate in %?",
+      options: [],
+      correctValue: "10"
+    },
+    {
+      id: "E6",
+      category: "Economics",
+      type: "numeric",
+      text: "Real GDP = 900 and nominal GDP = 990. What is the GDP deflator (index, base=100, round to nearest whole number)?",
+      options: [],
+      correctValue: "110"
+    },
+    {
+      id: "E7",
+      category: "Economics",
+      type: "mcq",
+      text: "A positive cross-price elasticity of demand between goods A and B implies that:",
+      options: [
+        "A and B are complements",
+        "A and B are substitutes",
+        "A is inferior",
+        "B is a public good"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "E8",
+      category: "Economics",
+      type: "mcq",
+      text: "In the Solow growth model, a higher saving rate in the long run:",
+      options: [
+        "Reduces steady-state capital per worker",
+        "Raises steady-state capital per worker",
+        "Has no effect on capital per worker",
+        "Eliminates depreciation"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "E9",
+      category: "Economics",
+      type: "mcq",
+      text: "An increase in government spending in the IS–LM model shifts:",
+      options: ["IS curve to the right", "IS curve to the left", "LM curve to the right", "LM curve to the left"],
+      correctIndex: 0
+    },
+    {
+      id: "E10",
+      category: "Economics",
+      type: "mcq",
+      text: "A monopolist maximizes profit by producing where:",
+      options: [
+        "Price equals marginal cost",
+        "Marginal revenue equals marginal cost",
+        "Price equals marginal revenue",
+        "Price equals average cost"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "E11",
+      category: "Economics",
+      type: "numeric",
+      text: "If required reserve ratio is 10% with no excess reserves or currency, what is the simple money multiplier?",
+      options: [],
+      correctValue: "10"
+    },
+    {
+      id: "E12",
+      category: "Economics",
+      type: "mcq",
+      text: "In the short run, according to the Phillips curve, lower unemployment is associated with:",
+      options: [
+        "Higher inflation",
+        "Lower inflation",
+        "Zero inflation",
+        "No systematic relation to inflation"
+      ],
+      correctIndex: 0
+    },
+    {
+      id: "E13",
+      category: "Economics",
+      type: "mcq",
+      text: "Which of the following best describes a public good?",
+      options: [
+        "Excludable and rival",
+        "Non-excludable and non-rival",
+        "Excludable but non-rival",
+        "Non-excludable but rival"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "E14",
+      category: "Economics",
+      type: "mcq",
+      text: "A Pigouvian tax is designed to:",
+      options: [
+        "Subsidize production of harmful goods",
+        "Correct a negative externality",
+        "Increase monopoly profits",
+        "Reduce positive externalities"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "E15",
+      category: "Economics",
+      type: "numeric",
+      text: "If elasticity of demand E = −2.0 and price increases by 5%, what is the approximate percentage change in quantity demanded (use sign, no % sign)?",
+      options: [],
+      correctValue: "-10.0"
+    },
+    {
+      id: "E16",
+      category: "Economics",
+      type: "mcq",
+      text: "If nominal interest rate is 8% and expected inflation is 3%, the approximate real interest rate is:",
+      options: ["3%", "5%", "8%", "11%"],
+      correctIndex: 1
+    },
+    {
+      id: "E17",
+      category: "Economics",
+      type: "mcq",
+      text: "An economy operating inside its production possibility frontier (PPF) implies:",
+      options: [
+        "Full employment of resources",
+        "Unemployment or inefficiency",
+        "Impossible combinations of goods",
+        "Constant opportunity cost"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "E18",
+      category: "Economics",
+      type: "mcq",
+      text: "Comparative advantage implies a country should:",
+      options: [
+        "Produce only the good it can produce absolutely more of",
+        "Produce the good with the lowest opportunity cost",
+        "Produce all goods it consumes",
+        "Avoid trade"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "E19",
+      category: "Economics",
+      type: "numeric",
+      text: "If CPI is 150 in year 1 and 165 in year 2, what is the inflation rate between year 1 and 2 in %?",
+      options: [],
+      correctValue: "10"
+    },
+    {
+      id: "E20",
+      category: "Economics",
+      type: "mcq",
+      text: "In the long run, according to many macro models, money is:",
+      options: [
+        "Neutral and affects only nominal variables",
+        "Non-neutral and permanently affects real variables",
+        "Irrelevant to inflation",
+        "Only determined by fiscal policy"
+      ],
+      correctIndex: 0
+    },
+
+    /* Extra Economics E21–E50 */
+    {
+      id: "E21",
+      category: "Economics",
+      type: "numeric",
+      text: "Demand: Qd = 200 − 4P; Supply: Qs = 20 + 2P. What is the equilibrium price P? (nearest whole number)",
+      options: [],
+      correctValue: "30"
+    },
+    {
+      id: "E22",
+      category: "Economics",
+      type: "numeric",
+      text: "If nominal GDP grows by 6% and real GDP grows by 2%, what is approximate inflation (in %)?",
+      options: [],
+      correctValue: "4"
+    },
+    {
+      id: "E23",
+      category: "Economics",
+      type: "mcq",
+      text: "If the government imposes a price ceiling below the equilibrium price:",
+      options: [
+        "A surplus will result",
+        "A shortage will result",
+        "Market will remain unchanged",
+        "Quantity supplied will exceed quantity demanded"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "E24",
+      category: "Economics",
+      type: "mcq",
+      text: "Which of the following is typically considered a normative statement?",
+      options: [
+        "Unemployment is 5%",
+        "Inflation was 3% last year",
+        "The government should reduce income inequality",
+        "Exports increased by 2%"
+      ],
+      correctIndex: 2
+    },
+    {
+      id: "E25",
+      category: "Economics",
+      type: "mcq",
+      text: "In the IS–LM model, an increase in the money supply shifts:",
+      options: [
+        "IS curve to the right",
+        "IS curve to the left",
+        "LM curve to the right",
+        "LM curve to the left"
+      ],
+      correctIndex: 2
+    },
+    {
+      id: "E26",
+      category: "Economics",
+      type: "numeric",
+      text: "If the reserve requirement is 20% and banks hold no excess reserves, what is the simple money multiplier?",
+      options: [],
+      correctValue: "5"
+    },
+    {
+      id: "E27",
+      category: "Economics",
+      type: "mcq",
+      text: "A Giffen good is one for which:",
+      options: [
+        "Demand rises when price falls",
+        "Demand falls when income rises",
+        "Demand rises when price rises (over some range)",
+        "It is always inferior"
+      ],
+      correctIndex: 2
+    },
+    {
+      id: "E28",
+      category: "Economics",
+      type: "mcq",
+      text: "Which market structure is characterized by many firms, differentiated products, and free entry?",
+      options: [
+        "Perfect competition",
+        "Monopoly",
+        "Monopolistic competition",
+        "Oligopoly"
+      ],
+      correctIndex: 2
+    },
+    {
+      id: "E29",
+      category: "Economics",
+      type: "numeric",
+      text: "If marginal propensity to consume (MPC) is 0.8, what is the simple spending multiplier?",
+      options: [],
+      correctValue: "5"
+    },
+    {
+      id: "E30",
+      category: "Economics",
+      type: "mcq",
+      text: "A regressive tax system is one where:",
+      options: [
+        "Average tax rate rises with income",
+        "Average tax rate falls with income",
+        "Everyone pays the same percentage of income",
+        "Only the rich pay taxes"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "E31",
+      category: "Economics",
+      type: "numeric",
+      text: "If the unemployment rate is 6% and the natural rate of unemployment is 4%, what is cyclical unemployment (in percentage points)?",
+      options: [],
+      correctValue: "2"
+    },
+    {
+      id: "E32",
+      category: "Economics",
+      type: "mcq",
+      text: "Which of the following typically shifts the long-run aggregate supply (LRAS) curve to the right?",
+      options: [
+        "Temporary oil price shock",
+        "Increase in capital stock and technology",
+        "Increase in money supply only",
+        "Short-run increase in government spending"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "E33",
+      category: "Economics",
+      type: "mcq",
+      text: "A positive externality occurs when:",
+      options: [
+        "Private cost exceeds social cost",
+        "Social benefit exceeds private benefit",
+        "Social cost exceeds private cost",
+        "Private benefit exceeds social benefit"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "E34",
+      category: "Economics",
+      type: "numeric",
+      text: "If the CPI is 180 this year and 150 last year, what is the inflation rate in % (nearest whole)?",
+      options: [],
+      correctValue: "20"
+    },
+    {
+      id: "E35",
+      category: "Economics",
+      type: "mcq",
+      text: "The long-run Phillips curve is often described as:",
+      options: [
+        "Upward sloping",
+        "Downward sloping",
+        "Vertical",
+        "Horizontal"
+      ],
+      correctIndex: 2
+    },
+    {
+      id: "E36",
+      category: "Economics",
+      type: "mcq",
+      text: "Crowding out in macroeconomics refers to:",
+      options: [
+        "Government borrowing reducing private investment",
+        "Government employment reducing private employment",
+        "Exports reducing imports",
+        "Imports reducing exports"
+      ],
+      correctIndex: 0
+    },
+    {
+      id: "E37",
+      category: "Economics",
+      type: "numeric",
+      text: "A country’s exports = 300, imports = 250. What is its trade balance?",
+      options: [],
+      correctValue: "50"
+    },
+    {
+      id: "E38",
+      category: "Economics",
+      type: "mcq",
+      text: "If a country pegs its currency at a fixed exchange rate above the market-clearing level, it will likely experience:",
+      options: [
+        "Currency shortage",
+        "Currency surplus",
+        "No effect",
+        "Zero inflation"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "E39",
+      category: "Economics",
+      type: "numeric",
+      text: "If a monopolist faces demand P = 100 − Q and has constant marginal cost MC = 20, what output Q maximizes profit? (Ignore fixed costs.)",
+      options: [],
+      correctValue: "40"
+    },
+    {
+      id: "E40",
+      category: "Economics",
+      type: "mcq",
+      text: "The marginal cost curve above minimum average variable cost (AVC) is also the firm’s:",
+      options: [
+        "Demand curve",
+        "Average cost curve",
+        "Short-run supply curve",
+        "Long-run supply curve"
+      ],
+      correctIndex: 2
+    },
+    {
+      id: "E41",
+      category: "Economics",
+      type: "numeric",
+      text: "If real interest rate is 3% and expected inflation is 2%, what is approximate nominal interest rate using Fisher equation?",
+      options: [],
+      correctValue: "5"
+    },
+    {
+      id: "E42",
+      category: "Economics",
+      type: "mcq",
+      text: "Which type of unemployment results from workers moving between jobs?",
+      options: [
+        "Structural unemployment",
+        "Frictional unemployment",
+        "Cyclical unemployment",
+        "Seasonal unemployment"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "E43",
+      category: "Economics",
+      type: "mcq",
+      text: "Which best describes an oligopoly?",
+      options: [
+        "Many firms, homogeneous product",
+        "One firm, unique product",
+        "Few firms, significant barriers to entry",
+        "Many buyers and many sellers, free entry"
+      ],
+      correctIndex: 2
+    },
+    {
+      id: "E44",
+      category: "Economics",
+      type: "numeric",
+      text: "If marginal cost = average total cost, what is happening to average total cost at that quantity?",
+      options: [],
+      correctValue: "minimum"
+    },
+    {
+      id: "E45",
+      category: "Economics",
+      type: "mcq",
+      text: "Which of the following policies is expansionary fiscal policy?",
+      options: [
+        "Raising taxes",
+        "Cutting government spending",
+        "Increasing government spending",
+        "Reducing the money supply"
+      ],
+      correctIndex: 2
+    },
+    {
+      id: "E46",
+      category: "Economics",
+      type: "mcq",
+      text: "Which of the following is typically considered a supply-side policy?",
+      options: [
+        "Increase in money supply",
+        "Decrease in interest rates",
+        "Reducing regulation and corporate taxes",
+        "Increasing unemployment benefits"
+      ],
+      correctIndex: 2
+    },
+    {
+      id: "E47",
+      category: "Economics",
+      type: "numeric",
+      text: "If a country’s nominal GDP grows 8% and inflation is 5%, what is approximate real GDP growth in %?",
+      options: [],
+      correctValue: "3"
+    },
+    {
+      id: "E48",
+      category: "Economics",
+      type: "mcq",
+      text: "Which measure best captures income distribution inequality?",
+      options: ["GDP per capita", "Gini coefficient", "Inflation rate", "Unemployment rate"],
+      correctIndex: 1
+    },
+    {
+      id: "E49",
+      category: "Economics",
+      type: "numeric",
+      text: "If marginal product of labor is decreasing as more labor is hired, the firm is experiencing:",
+      options: [],
+      correctValue: "diminishing marginal returns"
+    },
+    {
+      id: "E50",
+      category: "Economics",
+      type: "mcq",
+      text: "Opportunity cost is best defined as:",
+      options: [
+        "Out-of-pocket monetary cost",
+        "The value of the next best alternative forgone",
+        "The sum of all alternatives forgone",
+        "A sunk cost"
+      ],
+      correctIndex: 1
+    },
+
+    /* ===================== SPREADSHEETS (X1–X50) ===================== */
+    {
+      id: "X1",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which Excel function sums values that meet multiple criteria?",
+      options: ["SUMIF", "COUNTIF", "SUMIFS", "SUM"],
+      correctIndex: 2
+    },
+    {
+      id: "X2",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which Excel function returns the periodic payment for a loan given rate, nper, and PV?",
+      options: ["PV", "NPV", "PMT", "FV"],
+      correctIndex: 2
+    },
+    {
+      id: "X3",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function is best for performing a vertical lookup in the first column of a table?",
+      options: ["HLOOKUP", "VLOOKUP", "INDEX", "MATCH"],
+      correctIndex: 1
+    },
+    {
+      id: "X4",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function returns the last day of the month for a given date?",
+      options: ["EDATE", "EOMONTH", "TODAY", "DATE"],
+      correctIndex: 1
+    },
+    {
+      id: "X5",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function counts cells that meet a single criterion?",
+      options: ["COUNT", "COUNTA", "COUNTIF", "COUNTIFS"],
+      correctIndex: 2
+    },
+    {
+      id: "X6",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function counts cells that meet multiple criteria?",
+      options: ["COUNTIF", "SUMIFS", "COUNT", "COUNTIFS"],
+      correctIndex: 3
+    },
+    {
+      id: "X7",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function sums only visible cells in a filtered range?",
+      options: ["SUM", "AVERAGE", "SUBTOTAL", "AGGREGATE"],
+      correctIndex: 2
+    },
+    {
+      id: "X8",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function converts a numeric value to text using a specified format (e.g., dates)?",
+      options: ["VALUE", "TEXT", "FORMAT", "DATEVALUE"],
+      correctIndex: 1
+    },
+    {
+      id: "X9",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function returns the row position of a value found in a range?",
+      options: ["INDEX", "LOOKUP", "MATCH", "ROW"],
+      correctIndex: 2
+    },
+    {
+      id: "X10",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "To dynamically build a reference from a text string containing a range address, you use:",
+      options: ["INDIRECT", "OFFSET", "INDEX", "ADDRESS"],
+      correctIndex: 0
+    },
+    {
+      id: "X11",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function is best for calculating IRR when cash flows occur on irregular dates?",
+      options: ["IRR", "XIRR", "NPV", "RATE"],
+      correctIndex: 1
+    },
+    {
+      id: "X12",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function would you use to return a value from a table using row and column indices?",
+      options: ["MATCH", "INDEX", "OFFSET", "CHOOSE"],
+      correctIndex: 1
+    },
+    {
+      id: "X13",
+      category: "Spreadsheets",
+      type: "numeric",
+      text: "If the annual interest rate is 6%, what is the monthly rate as a decimal using 0.06/12? (round to 3 decimals)",
+      options: [],
+      correctValue: "0.005"
+    },
+    {
+      id: "X14",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function returns the number of non-empty cells in a range?",
+      options: ["COUNT", "COUNTA", "COUNTIF", "COUNTBLANK"],
+      correctIndex: 1
+    },
+    {
+      id: "X15",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "To join first name in A2 and last name in B2 as 'Last, First', you would use:",
+      options: [
+        "=A2 & \", \" & B2",
+        "=B2 & \", \" & A2",
+        "=CONCAT(A2,B2)",
+        "=TEXTJOIN(\",\",TRUE,A2,B2)"
+      ],
+      correctIndex: 1
+    },
+    {
+      id: "X16",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function removes extra spaces from text, leaving only single spaces between words?",
+      options: ["CLEAN", "TRIM", "SUBSTITUTE", "REPLACE"],
+      correctIndex: 1
+    },
+    {
+      id: "X17",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function returns the current date (without time) in Excel?",
+      options: ["NOW", "TODAY", "DATE", "TIME"],
+      correctIndex: 1
+    },
+    {
+      id: "X18",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function would you use to calculate the number of days between two dates (B2 − A2)?",
+      options: [
+        "DAYS(B2,A2)",
+        "DATEDIF(B2,A2,\"d\")",
+        "B2 - A2",
+        "Any of the above"
+      ],
+      correctIndex: 3
+    },
+    {
+      id: "X19",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which dynamic array function returns a list of unique values from a range?",
+      options: ["UNIQUE", "FILTER", "SORT", "SUBTOTAL"],
+      correctIndex: 0
+    },
+    {
+      id: "X20",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "To filter rows that meet a condition and spill the result, you use:",
+      options: ["FILTER", "UNIQUE", "SORT", "SUMIFS"],
+      correctIndex: 0
+    },
+
+    /* Extra Spreadsheets X21–X50 */
+    {
+      id: "X21",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function returns the column number of a reference?",
+      options: ["ROW", "COLUMN", "MATCH", "INDEX"],
+      correctIndex: 1
+    },
+    {
+      id: "X22",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function would you use to round 3.678 to 2 decimal places?",
+      options: ["ROUND(3.678,2)", "INT(3.678)", "TRUNC(3.678,1)", "CEILING(3.678,0.1)"],
+      correctIndex: 0
+    },
+    {
+      id: "X23",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function returns the largest value in a range?",
+      options: ["MAX", "MIN", "LARGE", "SMALL"],
+      correctIndex: 0
+    },
+    {
+      id: "X24",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function returns the k-th smallest value in a range?",
+      options: ["SMALL", "MIN", "LARGE", "RANK"],
+      correctIndex: 0
+    },
+    {
+      id: "X25",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which of these is the correct syntax for IF function?",
+      options: [
+        "=IF(test, value_if_true, value_if_false)",
+        "=IF(test; value_if_true; value_if_false)",
+        "=IF(test value_if_true value_if_false)",
+        "Both A and B can be correct depending on regional settings"
+      ],
+      correctIndex: 3
+    },
+    {
+      id: "X26",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function counts blank cells in a range?",
+      options: ["COUNT", "COUNTA", "COUNTIF", "COUNTBLANK"],
+      correctIndex: 3
+    },
+    {
+      id: "X27",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function returns the current date and time?",
+      options: ["TODAY", "NOW", "TIME", "DATE"],
+      correctIndex: 1
+    },
+    {
+      id: "X28",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function returns the integer part of a number by rounding it down?",
+      options: ["ROUND", "INT", "TRUNC", "FLOOR"],
+      correctIndex: 1
+    },
+    {
+      id: "X29",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function returns the nth percentile of a dataset?",
+      options: ["PERCENTILE", "QUARTILE", "RANK", "AVERAGE"],
+      correctIndex: 0
+    },
+    {
+      id: "X30",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function would you use to combine the text in cells A1 and B1 with a space between?",
+      options: [
+        "=A1 & \" \" & B1",
+        "=CONCATENATE(A1,\" \",B1)",
+        "=TEXTJOIN(\" \",TRUE,A1,B1)",
+        "Any of the above"
+      ],
+      correctIndex: 3
+    },
+    {
+      id: "X31",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function evaluates multiple conditions and returns the first true result?",
+      options: ["IF", "IFS", "SWITCH", "CHOOSE"],
+      correctIndex: 1
+    },
+    {
+      id: "X32",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "To get the average of cells that meet a condition, you use:",
+      options: ["AVERAGEIF", "AVERAGEIFS", "SUMIF", "COUNTIFS"],
+      correctIndex: 0
+    },
+    {
+      id: "X33",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function returns the number of working days between two dates?",
+      options: ["DAYS", "NETWORKDAYS", "WORKDAY", "DATEDIF"],
+      correctIndex: 1
+    },
+    {
+      id: "X34",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function shifts a range by a given number of rows and columns?",
+      options: ["INDEX", "OFFSET", "INDIRECT", "MATCH"],
+      correctIndex: 1
+    },
+    {
+      id: "X35",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function returns the value of a cell at the intersection of a row and column in a range?",
+      options: ["MATCH", "INDEX", "OFFSET", "LOOKUP"],
+      correctIndex: 1
+    },
+    {
+      id: "X36",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function returns TRUE if all arguments are TRUE?",
+      options: ["OR", "AND", "NOT", "IF"],
+      correctIndex: 1
+    },
+    {
+      id: "X37",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function returns TRUE if any argument is TRUE?",
+      options: ["OR", "AND", "NOT", "IF"],
+      correctIndex: 0
+    },
+    {
+      id: "X38",
+      category: "Spreadsheets",
+      type: "numeric",
+      text: "If you have 120 in cell A1 and 15 in cell A2, what formula calculates the percentage that A2 is of A1 (as a decimal)?",
+      options: [],
+      correctValue: "0.125"
+    },
+    {
+      id: "X39",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which chart type is best for showing parts of a whole (e.g., market share)?",
+      options: ["Line chart", "Pie chart", "Scatter chart", "Histogram"],
+      correctIndex: 1
+    },
+    {
+      id: "X40",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which feature would you use to quickly summarize data with sums, counts, and averages by categories?",
+      options: ["PivotTable", "Conditional formatting", "Data Validation", "Goal Seek"],
+      correctIndex: 0
+    },
+    {
+      id: "X41",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which feature highlights cells based on rules (e.g., >1000)?",
+      options: ["Data Validation", "Conditional Formatting", "PivotTable", "What-If Analysis"],
+      correctIndex: 1
+    },
+    {
+      id: "X42",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function returns the rank of a number in a list of numbers?",
+      options: ["RANK", "RANK.EQ", "RANK.AVG", "Any of the RANK variants"],
+      correctIndex: 3
+    },
+    {
+      id: "X43",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function returns the average of a range, ignoring text?",
+      options: ["AVERAGE", "AVERAGEA", "SUM/COUNT", "MEDIAN"],
+      correctIndex: 0
+    },
+    {
+      id: "X44",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function returns the internal rate of return for a series of periodic cash flows?",
+      options: ["IRR", "XIRR", "NPV", "RATE"],
+      correctIndex: 0
+    },
+    {
+      id: "X45",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which of these functions can spill an array of filtered rows when used in a single cell?",
+      options: ["FILTER", "INDEX", "OFFSET", "VLOOKUP"],
+      correctIndex: 0
+    },
+    {
+      id: "X46",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function returns a sorted copy of a range?",
+      options: ["SORT", "FILTER", "UNIQUE", "SUBTOTAL"],
+      correctIndex: 0
+    },
+    {
+      id: "X47",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function can return multiple lookup results by position (row and column) within an array?",
+      options: ["INDEX", "MATCH", "HLOOKUP", "VLOOKUP"],
+      correctIndex: 0
+    },
+    {
+      id: "X48",
+      category: "Spreadsheets",
+      type: "numeric",
+      text: "If cell A1 contains 0.075, which formula formats it as percentage 7.5% (as a value, not cell formatting)?",
+      options: [],
+      correctValue: "0.075"
+    },
+    {
+      id: "X49",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function converts text to all uppercase?",
+      options: ["UPPER", "LOWER", "PROPER", "TRIM"],
+      correctIndex: 0
+    },
+    {
+      id: "X50",
+      category: "Spreadsheets",
+      type: "mcq",
+      text: "Which function converts text to proper case (first letter of each word capitalized)?",
+      options: ["UPPER", "LOWER", "PROPER", "CLEAN"],
+      correctIndex: 2
+    }
+  ];
+
+  // ====== Exam engine ======
+  let examQuestions = [];
+  let currentIndex = 0;
+  let answers = {};
+  let timer = null;
+  let timeRemaining = 0;
+
+  const categorySelect = document.getElementById('categorySelect');
+  const numQuestionsInput = document.getElementById('numQuestions');
+  const timeLimitInput = document.getElementById('timeLimit');
+  const startBtn = document.getElementById('startBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const examArea = document.getElementById('examArea');
+  const questionCard = document.getElementById('questionCard');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const submitBtn = document.getElementById('submitBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const progressStatus = document.getElementById('progressStatus');
+  const timerDisplay = document.getElementById('timerDisplay');
+  const resultsArea = document.getElementById('resultsArea');
+
+  function shuffle(array) {
+    const arr = array.slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function formatTime(seconds) {
+    const m = Math.floor(seconds / 60);
+    const s = seconds % 60;
+    return "Time left: " + m.toString().padStart(2, '0') + ":" + s.toString().padStart(2, '0');
+  }
+
+  function startExam() {
+    const category = categorySelect.value;
+    const requestedNum = parseInt(numQuestionsInput.value, 10) || 10;
+    const timeMinutes = parseInt(timeLimitInput.value, 10) || 0;
+
+    let filtered = QUESTION_BANK;
+    if (category !== "ALL") {
+      filtered = QUESTION_BANK.filter(q => q.category === category);
+    }
+
+    const n = Math.min(requestedNum, filtered.length);
+    if (n === 0) {
+      alert("No questions available for this category.");
+      return;
+    }
+
+    examQuestions = shuffle(filtered).slice(0, n);
+    currentIndex = 0;
+    answers = {};
+    resultsArea.classList.add('hidden');
+    examArea.classList.remove('hidden');
+
+    startBtn.disabled = true;
+    resetBtn.disabled = false;
+    categorySelect.disabled = true;
+    numQuestionsInput.disabled = true;
+    timeLimitInput.disabled = true;
+
+    if (timer) clearInterval(timer);
+    if (timeMinutes > 0) {
+      timeRemaining = timeMinutes * 60;
+      timerDisplay.textContent = formatTime(timeRemaining);
+      timer = setInterval(() => {
+        timeRemaining--;
+        if (timeRemaining <= 0) {
+          timerDisplay.textContent = "Time is up!";
+          clearInterval(timer);
+          submitExam(true);
+        } else {
+          timerDisplay.textContent = formatTime(timeRemaining);
+        }
+      }, 1000);
+    } else {
+      timerDisplay.textContent = "No time limit";
+    }
+
+    renderQuestion();
+    updateProgress();
+  }
+
+  function resetExam() {
+    if (timer) clearInterval(timer);
+    examQuestions = [];
+    currentIndex = 0;
+    answers = {};
+    examArea.classList.add('hidden');
+    resultsArea.classList.add('hidden');
+    timerDisplay.textContent = "";
+    startBtn.disabled = false;
+    resetBtn.disabled = true;
+    categorySelect.disabled = false;
+    numQuestionsInput.disabled = false;
+    timeLimitInput.disabled = false;
+  }
+
+  function renderQuestion() {
+    const q = examQuestions[currentIndex];
+    if (!q) return;
+
+    let html = "";
+    html += '<div class="question-header">';
+    html += '<div><span class="badge">' + q.category + '</span> Question ' + (currentIndex + 1) + ' of ' + examQuestions.length + '</div>';
+    html += '<div>ID: ' + q.id + '</div>';
+    html += '</div>';
+
+    html += '<div class="question-text">' + q.text + '</div>';
+
+    const saved = answers[q.id];
+
+    if (q.type === "mcq") {
+      html += '<ul class="options">';
+      q.options.forEach((opt, idx) => {
+        const checked = saved && saved.response === idx ? 'checked' : '';
+        html += '<li><label><input type="radio" name="option" value="' + idx + '" ' + checked + '> ' + opt + '</label></li>';
+      });
+      html += '</ul>';
+    } else if (q.type === "numeric") {
+      const val = saved ? saved.response : '';
+      html += '<div><label>Answer: <input id="numericAnswer" type="text" value="' + val + '" style="padding:4px 6px;font-size:14px;width:160px;"></label></div>';
+      html += '<div style="font-size:11px;color:#6b7280;margin-top:4px;">Enter numeric answer (e.g., 180000 or 2.50). Small rounding differences (±2%) are allowed.</div>';
+    }
+
+    questionCard.innerHTML = html;
+  }
+
+  function saveCurrentAnswer() {
+    const q = examQuestions[currentIndex];
+    if (!q) return;
+    if (q.type === "mcq") {
+      const radios = document.querySelectorAll('input[name="option"]');
+      let chosen = null;
+      radios.forEach(r => {
+        if (r.checked) chosen = parseInt(r.value, 10);
+      });
+      if (chosen !== null) {
+        answers[q.id] = { type: "mcq", response: chosen };
+      }
+    } else if (q.type === "numeric") {
+      const field = document.getElementById('numericAnswer');
+      if (field && field.value.trim() !== "") {
+        answers[q.id] = { type: "numeric", response: field.value.trim() };
+      }
+    }
+    updateProgress();
+  }
+
+  function clearCurrentAnswer() {
+    const q = examQuestions[currentIndex];
+    if (!q) return;
+    delete answers[q.id];
+    renderQuestion();
+    updateProgress();
+  }
+
+  function prevQuestion() {
+    saveCurrentAnswer();
+    if (currentIndex > 0) {
+      currentIndex--;
+      renderQuestion();
+    }
+  }
+
+  function nextQuestion() {
+    saveCurrentAnswer();
+    if (currentIndex < examQuestions.length - 1) {
+      currentIndex++;
+      renderQuestion();
+    }
+  }
+
+  function updateProgress() {
+    const answeredCount = Object.keys(answers).length;
+    progressStatus.textContent = "Answered " + answeredCount + " of " + examQuestions.length + " questions";
+  }
+
+    function buildExplanation(q, ans, isCorrect) {
+    switch (q.id) {
+      /* ===================== ACCOUNTING (A1–A50) ===================== */
+      case "A1":
+        return "Gross profit = Revenue − COGS = 500,000 − 320,000 = 180,000.";
+      case "A2":
+        return "Pretax income = 400,000 − 250,000 − 80,000 − 10,000 = 60,000; tax = 25% × 60,000 = 15,000; net income = 45,000.";
+      case "A3":
+        return "Equity = Total assets − Total liabilities = 800,000 − 500,000 = 300,000.";
+      case "A4":
+        return "Ending retained earnings = Beginning + Net income − Dividends = 200,000 + 60,000 − 15,000 = 245,000.";
+      case "A5":
+        return "COGS = Beginning inventory + Purchases − Ending inventory = 40,000 + 110,000 − 30,000 = 120,000.";
+      case "A6":
+        return "Depreciable base = 90,000 − 10,000 = 80,000; annual depreciation = 80,000 ÷ 8 = 10,000.";
+      case "A7":
+        return "Current ratio = Current assets ÷ Current liabilities = 150,000 ÷ 75,000 = 2.00.";
+      case "A8":
+        return "Quick assets = 150,000 − 50,000 = 100,000; quick ratio = 100,000 ÷ 75,000 ≈ 1.33.";
+      case "A9":
+        return "Debt-to-equity = Liabilities ÷ Equity = 600,000 ÷ 400,000 = 1.50.";
+      case "A10":
+        return "Inventory turnover = COGS ÷ Average inventory = 300,000 ÷ 60,000 = 5.00.";
+      case "A11":
+        return "Accrual accounting matches revenues and expenses to the period when they occur, not when cash is received or paid.";
+      case "A12":
+        return "The balance sheet reports assets, liabilities and equity at a specific point in time.";
+      case "A13":
+        return "Depreciation expense is a non-cash allocation of asset cost; it does not involve a cash outflow when recorded.";
+      case "A14":
+        return "Recording revenue before cash is received increases Accounts receivable instead of Cash.";
+      case "A15":
+        return "Gross margin = (Sales − COGS) ÷ Sales and is a profitability ratio.";
+      case "A16":
+        return "Deferred revenue is an obligation to provide goods or services in the future, so it is recorded as a liability.";
+      case "A17":
+        return "The statement of cash flows reconciles beginning and ending cash by classifying operating, investing and financing flows.";
+      case "A18":
+        return "ROE = Net income ÷ Average equity = 80,000 ÷ 400,000 = 0.20 = 20.0%.";
+      case "A19":
+        return "Net profit margin = Net income ÷ Net sales = 60,000 ÷ 300,000 = 0.20 = 20.0%.";
+      case "A20":
+        return "DSO = (Accounts receivable ÷ Annual credit sales) × 365 = (50,000 ÷ 300,000) × 365 ≈ 60.8 days.";
+      case "A21":
+        return "Break-even units = Fixed costs ÷ (Price − Variable cost) = 40,000 ÷ (50 − 30) = 40,000 ÷ 20 = 2,000 units.";
+      case "A22":
+        return "Contribution margin per unit = Price − Variable cost = 40 − 24 = 16.";
+      case "A23":
+        return "Operating income = Sales − COGS − Operating expenses = 600,000 − 360,000 − 150,000 = 90,000.";
+      case "A24":
+        return "CFO = Net income + Depreciation − Increase in AR − Decrease in AP = 70,000 + 10,000 − 5,000 − 3,000 = 72,000.";
+      case "A25":
+        return "Interest coverage = EBIT ÷ Interest = 120,000 ÷ 30,000 = 4.00.";
+      case "A26":
+        return "Asset turnover = Net sales ÷ Average total assets = 500,000 ÷ 250,000 = 2.00.";
+      case "A27":
+        return "Receivables turnover = Credit sales ÷ Average AR = 600,000 ÷ 75,000 = 8.00.";
+      case "A28":
+        return "DPO = (Accounts payable ÷ COGS) × 365 = (70,000 ÷ 420,000) × 365 ≈ 60.8 days.";
+      case "A29":
+        return "ROA = Net income ÷ Average total assets = 90,000 ÷ 600,000 = 0.15 = 15.0%.";
+      case "A30":
+        return "Operating profit = Sales − Variable costs − Fixed costs = 750,000 − 450,000 − 180,000 = 120,000.";
+      case "A31":
+        return "Accumulated depreciation offsets an asset account, so it is a contra-asset account with a normal credit balance.";
+      case "A32":
+        return "The matching principle requires expenses to be recorded in the period in which they help generate related revenues.";
+      case "A33":
+        return "Double-entry means every transaction affects at least two accounts with equal debits and credits.";
+      case "A34":
+        return "Goodwill arises when a company pays more than the fair value of net identifiable assets of another company.";
+      case "A35":
+        return "An impairment loss is recorded when carrying amount exceeds recoverable amount, reducing the asset and hitting profit.";
+      case "A36":
+        return "Capitalizing increases assets and spreads expense over future periods instead of expensing immediately.";
+      case "A37":
+        return "With rising prices, FIFO uses older cheaper costs in COGS, so COGS is lower and ending inventory is higher.";
+      case "A38":
+        return "Cash equivalents are short-term, highly liquid investments with original maturities of three months or less.";
+      case "A39":
+        return "Adjusting entries update accruals and deferrals so that revenues and expenses are in the correct period before statements.";
+      case "A40":
+        return "Paying dividends reduces cash and retained earnings, but dividends do not appear as an expense on the income statement.";
+      case "A41":
+        return "Break-even units = 100,000 ÷ (25 − 15) = 100,000 ÷ 10 = 10,000 units; revenue = 10,000 × 25 = 250,000.";
+      case "A42":
+        return "Margin of safety = (Budgeted sales − Break-even sales) ÷ Budgeted sales = (500,000 − 350,000) ÷ 500,000 = 0.30 = 30.0%.";
+      case "A43":
+        return "Annual depreciation = 60,000 ÷ 5 = 12,000; after 2 years accumulated depreciation = 24,000; book value = 60,000 − 24,000 = 36,000.";
+      case "A44":
+        return "Gross profit = 900,000 − 540,000 = 360,000; gross margin % = 360,000 ÷ 900,000 = 0.40 = 40.0%.";
+      case "A45":
+        return "Debt ratio = Liabilities ÷ Assets = 450,000 ÷ 750,000 = 0.60.";
+      case "A46":
+        return "Common stock is part of equity and normally has a credit balance, unlike most asset accounts.";
+      case "A47":
+        return "IFRS and US GAAP require accrual basis accounting for external financial reporting.";
+      case "A48":
+        return "Retained earnings are cumulative net income minus dividends paid to shareholders.";
+      case "A49":
+        return "Issuing shares for cash increases Cash (asset) and Common stock (equity).";
+      case "A50":
+        return "The current ratio (current assets ÷ current liabilities) is a key measure of short-term liquidity.";
+
+      /* ===================== FINANCE (F1–F50) ===================== */
+      case "F1":
+        return "FV = 10,000 × (1.06)^5 ≈ 13,382.";
+      case "F2":
+        return "FV = 5,000 × (1.10)^2 = 5,000 × 1.21 = 6,050.";
+      case "F3":
+        return "PV = 25,000 ÷ (1.08)^7 ≈ 14,500.";
+      case "F4":
+        return "PV = 10,000 ÷ (1.05)^3 ≈ 8,638.";
+      case "F5":
+        return "FV (ordinary annuity) = 2,000 × [(1.06^5 − 1) ÷ 0.06] ≈ 11,274.";
+      case "F6":
+        return "Annual coupon = Face value × coupon rate = 1,000 × 5% = 50.";
+      case "F7":
+        return "PMT(rate, nper, pv) returns the periodic loan or annuity payment in Excel.";
+      case "F8":
+        return "NPV rule: accept a project if its NPV is greater than zero at the cost of capital.";
+      case "F9":
+        return "Portfolio return = 0.4×8% + 0.6×12% = 3.2% + 7.2% = 10.4%.";
+      case "F10":
+        return "Weighted average = 0.6×8% + 0.4×12% = 4.8% + 4.8% = 9.6%.";
+      case "F11":
+        return "IRR is the discount rate that makes NPV of the cash flows equal to zero.";
+      case "F12":
+        return "If NPV > 0 at the cost of capital, the project generates value above the required return.";
+      case "F13":
+        return "Using relatively cheap debt can lower WACC if it is below the current weighted cost and risk is acceptable.";
+      case "F14":
+        return "FV = 1,000 × [(1.08^3 − 1) ÷ 0.08] ≈ 3,246.";
+      case "F15":
+        return "Annuity due FV = ordinary annuity FV × (1 + r) = 3,246 × 1.08 ≈ 3,506.";
+      case "F16":
+        return "NPV handles regularly spaced cash flows; XNPV is for cash flows on specific irregular dates.";
+      case "F17":
+        return "XIRR is designed for cash flows with irregular dates; IRR assumes equal spacing.";
+      case "F18":
+        return "Cumulative cash flows: 20k, 40k, 60k; 50k is recovered halfway through year 3 → payback = 2.5 years.";
+      case "F19":
+        return "The payback method ignores all cash flows that occur after the payback cutoff.";
+      case "F20":
+        return "Solve 5,000(1 + r)^4 = 7,500 ⇒ (1 + r)^4 = 1.5 ⇒ r ≈ 10.7% per year.";
+      case "F21":
+        return "FV = 8,000 × (1.07)^4 ≈ 10,486; rounded close to 10,480 as an approximate whole number.";
+      case "F22":
+        return "r = (15,000 ÷ 12,000)^(1/3) − 1 ≈ 1.25^(1/3) − 1 ≈ 7.7%.";
+      case "F23":
+        return "Annual coupon = 1,000 × 4% = 40.";
+      case "F24":
+        return "PV = 50,000 ÷ (1.06)^10 ≈ 27,984.";
+      case "F25":
+        return "Undiscounted payback = 15,000 ÷ 6,000 = 2.5 years.";
+      case "F26":
+        return "Diversification combines imperfectly correlated assets to reduce unsystematic (firm specific) risk.";
+      case "F27":
+        return "Market (systematic) risk cannot be diversified away by holding many securities.";
+      case "F28":
+        return "In CAPM, beta measures how sensitive a stock is to market movements, that is systematic risk relative to the market.";
+      case "F29":
+        return "NPV = −30,000 + 12,000 ÷ 1.08 + 12,000 ÷ 1.08^2 + 12,000 ÷ 1.08^3 ≈ 925 (positive, so acceptable).";
+      case "F30":
+        return "Issuing expensive equity tends to increase WACC relative to using cheaper sources of financing.";
+      case "F31":
+        return "FV = 3,000 × [(1.05^6 − 1) ÷ 0.05] ≈ 20,826.";
+      case "F32":
+        return "PV = 4,000 × [1 − (1.07)^−5] ÷ 0.07 ≈ 17,096.";
+      case "F33":
+        return "RATE in Excel solves for the periodic rate given nper, pmt, pv and fv.";
+      case "F34":
+        return "IRR is the discount rate at which NPV becomes zero and is interpreted as an average percentage return.";
+      case "F35":
+        return "WACC = (200,000 ÷ 500,000)×5% + (300,000 ÷ 500,000)×12% = 0.4×5% + 0.6×12% = 9.0% (no tax).";
+      case "F36":
+        return "Annuity due FV = ordinary annuity FV × (1 + r); compute ordinary FV then multiply by 1.06 to get ≈ 11,244.";
+      case "F37":
+        return "Current yield = Coupon ÷ Price = 40 ÷ 950 ≈ 4.2%.";
+      case "F38":
+        return "IRR can be ambiguous when cash flows change sign more than once, leading to multiple IRRs.";
+      case "F39":
+        return "Mutually exclusive projects mean you can choose at most one among the alternatives.";
+      case "F40":
+        return "Nominal 8% with monthly compounding implies monthly rate = 0.08 ÷ 12 ≈ 0.0067 in decimal.";
+      case "F41":
+        return "Gordon model: P0 = D1 ÷ (r − g) = 2 ÷ (0.09 − 0.04) = 2 ÷ 0.05 = 40.";
+      case "F42":
+        return "A recession affects the whole market and is a typical example of systematic (market) risk.";
+      case "F43":
+        return "Long term, low coupon bonds have the highest duration and are most sensitive to interest rate changes.";
+      case "F44":
+        return "Discounted cash flows at 10% still sum to more than 100,000, so NPV is positive.";
+      case "F45":
+        return "Holding cash improves liquidity but usually lowers expected return relative to investing.";
+      case "F46":
+        return "For a standard amortizing loan, equal total payments occur each period, so the first payment equals later ones.";
+      case "F47":
+        return "NPV assumes all subsequent cash flows occur at the end of each period and excludes the time-0 cash flow in the function arguments.";
+      case "F48":
+        return "XNPV uses actual calendar dates for each cash flow instead of assuming equal periods between them.";
+      case "F49":
+        return "Expected value = 0.5×1,500 + 0.5×800 = 750 + 400 = 1,150.";
+      case "F50":
+        return "The payback rule chooses the project that recovers its initial cost in the shortest amount of time.";
+
+      /* ===================== STATISTICS (S1–S50) ===================== */
+      case "S1":
+        return "z = (130 − 100) ÷ 15 = 30 ÷ 15 = 2.0.";
+      case "S2":
+        return "Standard error = σ ÷ √n = 16 ÷ 8 = 2.";
+      case "S3":
+        return "Standard deviation measures spread, not central tendency, unlike mean, median and mode.";
+      case "S4":
+        return "R² = r² = 0.8² = 0.64.";
+      case "S5":
+        return "p = 0.03 < 0.05, so the result is significant at 5% and you reject the null hypothesis.";
+      case "S6":
+        return "SE = σ ÷ √n = 10 ÷ 5 = 2.";
+      case "S7":
+        return "For independent events, P(A and B) = P(A)×P(B).";
+      case "S8":
+        return "Type I error is rejecting a true null hypothesis (false positive).";
+      case "S9":
+        return "Empirical rule: about 95% of observations in a normal distribution lie within ±2 standard deviations.";
+      case "S10":
+        return "z = (92 − 80) ÷ 12 = 12 ÷ 12 = 1.00.";
+      case "S11":
+        return "Central Limit Theorem: for large n the sampling distribution of the mean is approximately normal.";
+      case "S12":
+        return "The correlation coefficient measures the strength and direction of linear association between two quantitative variables.";
+      case "S13":
+        return "R² = r² = 0.5² = 0.25.";
+      case "S14":
+        return "The slope gives the expected change in y for a 1-unit increase in x.";
+      case "S15":
+        return "Larger sample size reduces standard error, which narrows the confidence interval at a fixed confidence level.";
+      case "S16":
+        return "Margin of error = z × SE = 1.96 × 5 ≈ 9.8.";
+      case "S17":
+        return "Standard error is proportional to 1/√n, so it decreases when sample size increases.";
+      case "S18":
+        return "The sample mean is an unbiased estimator because its expected value equals the population mean.";
+      case "S19":
+        return "Standard deviation is the square root of variance: √25 = 5.";
+      case "S20":
+        return "A two-sample t-test compares the means of two independent groups when population variances are unknown but assumed equal.";
+      case "S21":
+        return "Mean = (4 + 6 + 9 + 11) ÷ 4 = 30 ÷ 4 = 7.5.";
+      case "S22":
+        return "Ordered data: 2, 5, 5, 8, 10; the middle value is the third value, which is 5.";
+      case "S23":
+        return "The mean is pulled in the direction of extreme outliers more than median or mode.";
+      case "S24":
+        return "For mutually exclusive events, P(A or B) = P(A) + P(B) = 0.3 + 0.4 = 0.7.";
+      case "S25":
+        return "The law of large numbers says the sample mean converges to the population mean as n increases.";
+      case "S26":
+        return "Number of ways for 2 heads in 3 tosses = 3; probability = 3 × (0.5)^3 = 3/8 = 0.375.";
+      case "S27":
+        return "The Poisson distribution models counts of events per interval when events occur independently at a constant rate.";
+      case "S28":
+        return "The exponential distribution models waiting times between Poisson events.";
+      case "S29":
+        return "R² = (−0.6)² = 0.36.";
+      case "S30":
+        return "A higher confidence level requires a larger critical value, which makes the interval wider.";
+      case "S31":
+        return "SE = s ÷ √n = 4 ÷ 5 = 0.8.";
+      case "S32":
+        return "For small samples with unknown variance, the t-distribution is used for inference on the mean.";
+      case "S33":
+        return "Even numbers on a fair die are {2,4,6} so P(even) = 3/6 = 0.5.";
+      case "S34":
+        return "The p-value is the probability of observing data at least as extreme as the sample, assuming the null is true.";
+      case "S35":
+        return "About 68% of data in a standard normal distribution lie within ±1 standard deviation of the mean.";
+      case "S36":
+        return "Standard deviation quantifies how spread out the data are around the mean.";
+      case "S37":
+        return "The null usually states that the two population means are equal (no difference).";
+      case "S38":
+        return "Midpoint of (10, 14) is (10 + 14) ÷ 2 = 12, which is the sample mean estimate.";
+      case "S39":
+        return "A histogram is suited for visualizing the distribution of a quantitative variable.";
+      case "S40":
+        return "Marital status is categorical (qualitative) since it describes group membership, not a numeric quantity.";
+      case "S41":
+        return "SE = 10 ÷ √100 = 1; margin of error = 1.96 × 1 = 1.96.";
+      case "S42":
+        return "A chi-square test of independence is used for two categorical variables in a contingency table.";
+      case "S43":
+        return "Standard deviation is the square root of variance: √9 = 3.";
+      case "S44":
+        return "The intercept is the predicted value of y when x = 0.";
+      case "S45":
+        return "ANOVA F-test checks whether at least one group mean differs from the others.";
+      case "S46":
+        return "SE(p̂) = √[p(1 − p) ÷ n] = √[0.6×0.4 ÷ 400] = √(0.24 ÷ 400) ≈ 0.024.";
+      case "S47":
+        return "Many parametric tests assume independent observations from the population.";
+      case "S48":
+        return "A residual = observed y − predicted y.";
+      case "S49":
+        return "Expected number of successes = n × p = 10 × 0.3 = 3.";
+      case "S50":
+        return "Simple random sampling gives every unit in the population an equal chance of selection.";
+
+      /* ===================== ECONOMICS (E1–E50) ===================== */
+      case "E1":
+        return "Demand Q = 100 − 2P; set Q = 40 ⇒ 40 = 100 − 2P ⇒ 2P = 60 ⇒ P = 30.";
+      case "E2":
+        return "GDP deflator = (Nominal ÷ Real) × 100 = (1,000 ÷ 800) × 100 = 125.";
+      case "E3":
+        return "Elasticity −1.5 implies %ΔQ ≈ −1.5 × %ΔP; with +10% price, quantity changes by −15%.";
+      case "E4":
+        return "In perfect competition, price equals marginal cost at the profit-maximizing output.";
+      case "E5":
+        return "Inflation = (132 − 120) ÷ 120 × 100% = 10%.";
+      case "E6":
+        return "GDP deflator = (Nominal ÷ Real) × 100 = (990 ÷ 900) × 100 ≈ 110.";
+      case "E7":
+        return "Positive cross-price elasticity means that when price of one good rises, demand for the other rises, so they are substitutes.";
+      case "E8":
+        return "In Solow, a higher saving rate raises the steady-state capital per worker and output per worker.";
+      case "E9":
+        return "Higher government spending shifts the IS curve to the right (higher demand at each interest rate).";
+      case "E10":
+        return "A monopolist sets output where marginal revenue equals marginal cost and then charges the corresponding price from demand.";
+      case "E11":
+        return "Simple money multiplier = 1 ÷ reserve ratio = 1 ÷ 0.10 = 10.";
+      case "E12":
+        return "Short-run Phillips curve suggests lower unemployment is associated with higher inflation.";
+      case "E13":
+        return "Public goods are non-excludable and non-rival in consumption.";
+      case "E14":
+        return "A Pigouvian tax equal to the external cost corrects a negative externality by internalizing it.";
+      case "E15":
+        return "Percent change in quantity ≈ elasticity × percent change in price = −2.0 × 5% = −10.0%.";
+      case "E16":
+        return "Real rate ≈ nominal − expected inflation = 8% − 3% = 5%.";
+      case "E17":
+        return "Operating inside the PPF means resources are under-utilized or used inefficiently, implying unemployment or inefficiency.";
+      case "E18":
+        return "Comparative advantage says a country should specialize in goods for which it has the lowest opportunity cost.";
+      case "E19":
+        return "Inflation = (165 − 150) ÷ 150 × 100% = 10%.";
+      case "E20":
+        return "In many models, money is neutral in the long run, affecting only nominal variables such as the price level.";
+      case "E21":
+        return "Equilibrium when Qd = Qs: 200 − 4P = 20 + 2P ⇒ 180 = 6P ⇒ P = 30.";
+      case "E22":
+        return "Approximate inflation ≈ nominal growth − real growth = 6% − 2% = 4%.";
+      case "E23":
+        return "A price ceiling set below equilibrium leads to excess demand and a shortage.";
+      case "E24":
+        return "Normative statements involve value judgments such as 'should', unlike positive empirical statements.";
+      case "E25":
+        return "An increase in money supply shifts the LM curve to the right, lowering interest rates at a given output.";
+      case "E26":
+        return "Money multiplier = 1 ÷ 0.20 = 5.";
+      case "E27":
+        return "A Giffen good is an inferior good where, over some range, demand rises when price rises.";
+      case "E28":
+        return "Monopolistic competition has many firms, differentiated products and free entry and exit.";
+      case "E29":
+        return "Spending multiplier = 1 ÷ (1 − MPC) = 1 ÷ (1 − 0.8) = 5.";
+      case "E30":
+        return "In a regressive system, lower income people pay a higher proportion of income in tax than higher income people.";
+      case "E31":
+        return "Cyclical unemployment equals actual unemployment minus natural rate = 6% − 4% = 2 percentage points.";
+      case "E32":
+        return "More capital and better technology increase productive capacity and shift LRAS to the right.";
+      case "E33":
+        return "A positive externality occurs when social benefit exceeds private benefit.";
+      case "E34":
+        return "Inflation = (180 − 150) ÷ 150 × 100% = 20%.";
+      case "E35":
+        return "The long-run Phillips curve is often drawn vertical at the natural rate of unemployment.";
+      case "E36":
+        return "Crowding out means government borrowing pushes up interest rates and reduces private investment.";
+      case "E37":
+        return "Trade balance = Exports − Imports = 300 − 250 = 50 (a surplus).";
+      case "E38":
+        return "A fixed rate above market creates excess supply of domestic currency, so the central bank must buy it, implying a surplus.";
+      case "E39":
+        return "Monopoly MR = 100 − 2Q; set MR = MC = 20 ⇒ 100 − 2Q = 20 ⇒ 2Q = 80 ⇒ Q = 40.";
+      case "E40":
+        return "The MC curve above minimum AVC is the short-run supply curve of a competitive firm.";
+      case "E41":
+        return "Fisher equation: nominal ≈ real + inflation = 3% + 2% = 5%.";
+      case "E42":
+        return "Frictional unemployment arises from normal job search and transitions between jobs.";
+      case "E43":
+        return "Oligopoly has a few large firms with significant market power and barriers to entry.";
+      case "E44":
+        return "When MC equals ATC, ATC is at its minimum point.";
+      case "E45":
+        return "Expansionary fiscal policy increases government spending or cuts taxes to boost aggregate demand.";
+      case "E46":
+        return "Supply-side policies like reducing regulation and corporate taxes aim to increase productive capacity.";
+      case "E47":
+        return "Real GDP growth ≈ 8% nominal − 5% inflation = 3%.";
+      case "E48":
+        return "The Gini coefficient summarizes income inequality; higher values mean more inequality.";
+      case "E49":
+        return "Diminishing marginal returns means each additional unit of labor adds less extra output than the previous unit.";
+      case "E50":
+        return "Opportunity cost is the value of the next best alternative that is given up.";
+
+      /* ===================== SPREADSHEETS (X1–X50) ===================== */
+      case "X1":
+        return "SUMIFS can sum a range based on multiple criteria, unlike SUMIF which handles only one.";
+      case "X2":
+        return "PMT(rate, nper, pv) calculates the regular payment for a loan or annuity.";
+      case "X3":
+        return "VLOOKUP searches the first column of a table and returns a value from another column in the same row.";
+      case "X4":
+        return "EOMONTH(start_date, months) returns the last day of the month offset by a given number of months.";
+      case "X5":
+        return "COUNTIF(range, criterion) counts cells that satisfy a single condition.";
+      case "X6":
+        return "COUNTIFS applies multiple criteria across one or more ranges and counts matches.";
+      case "X7":
+        return "SUBTOTAL with an appropriate function number sums only visible cells in a filtered range.";
+      case "X8":
+        return "TEXT(value, format_text) converts a number or date to text using a specified format string.";
+      case "X9":
+        return "MATCH returns the position of a lookup value within a range, which is a row index when the range is a column.";
+      case "X10":
+        return "INDIRECT interprets a text string like \"A1:B10\" as a reference, enabling dynamic ranges.";
+      case "X11":
+        return "XIRR computes IRR when cash flows occur on specific dates that are irregularly spaced.";
+      case "X12":
+        return "INDEX(array, row_num, [column_num]) returns the value at the specified row and column.";
+      case "X13":
+        return "Monthly rate = 0.06 ÷ 12 = 0.005 (three decimal places).";
+      case "X14":
+        return "COUNTA counts non-empty cells, including text, numbers and errors.";
+      case "X15":
+        return "To get \"Last, First\" from A2 and B2, use B2 & \", \" & A2.";
+      case "X16":
+        return "TRIM removes leading and trailing spaces and collapses multiple spaces inside text to single spaces.";
+      case "X17":
+        return "TODAY() returns the current date without a time component.";
+      case "X18":
+        return "All listed methods (DAYS, DATEDIF with \"d\", or B2 − A2) can compute the day difference between two dates.";
+      case "X19":
+        return "UNIQUE(range) spills a list of distinct values from the input range.";
+      case "X20":
+        return "FILTER(range, condition_range=condition) returns only the rows that satisfy the condition and spills them.";
+      case "X21":
+        return "COLUMN(reference) returns the column number of a given cell or range.";
+      case "X22":
+        return "ROUND(3.678, 2) rounds the number to two decimal places: 3.68.";
+      case "X23":
+        return "MAX(range) returns the largest numeric value in the specified range.";
+      case "X24":
+        return "SMALL(range, k) returns the k-th smallest value in the range.";
+      case "X25":
+        return "The IF function syntax can use commas or semicolons depending on regional settings, but the pattern is IF(test, value_if_true, value_if_false).";
+      case "X26":
+        return "COUNTBLANK(range) counts empty cells.";
+      case "X27":
+        return "NOW() returns the current date and time.";
+      case "X28":
+        return "INT(number) rounds a number down to the nearest integer.";
+      case "X29":
+        return "PERCENTILE (or PERCENTILE.INC) returns the value at a given percentile of a dataset.";
+      case "X30":
+        return "You can combine A1 and B1 with a space using concatenation, CONCATENATE or TEXTJOIN, all of which can produce \"A1 B1\".";
+      case "X31":
+        return "IFS evaluates conditions in order and returns the value for the first TRUE condition.";
+      case "X32":
+        return "AVERAGEIF computes the average of cells that meet a single condition.";
+      case "X33":
+        return "NETWORKDAYS(start_date, end_date) returns the number of working days between two dates.";
+      case "X34":
+        return "OFFSET(reference, rows, cols) returns a range shifted by the specified rows and columns.";
+      case "X35":
+        return "INDEX with row and column numbers returns the value at the intersection of that row and column.";
+      case "X36":
+        return "AND returns TRUE only if all supplied logical arguments are TRUE.";
+      case "X37":
+        return "OR returns TRUE if at least one of the supplied logical arguments is TRUE.";
+      case "X38":
+        return "Percentage as decimal = A2 ÷ A1 = 15 ÷ 120 = 0.125.";
+      case "X39":
+        return "Pie charts show parts of a whole, such as market share breakdowns.";
+      case "X40":
+        return "PivotTables quickly summarize large datasets with totals, counts, averages and groupings.";
+      case "X41":
+        return "Conditional Formatting visually highlights cells based on rules such as greater than a threshold.";
+      case "X42":
+        return "The RANK functions (RANK, RANK.EQ, RANK.AVG) all provide rank positions of numbers in a list.";
+      case "X43":
+        return "AVERAGE(range) ignores text and averages only numeric values.";
+      case "X44":
+        return "IRR(values) returns the internal rate of return for periodic cash flows.";
+      case "X45":
+        return "FILTER returns only the rows that meet a condition and spills them into neighboring cells.";
+      case "X46":
+        return "SORT(range) returns a sorted copy of the range based on specified columns and order.";
+      case "X47":
+        return "INDEX can be used with row and column positions to retrieve values anywhere within a range or array.";
+      case "X48":
+        return "0.075 already represents 7.5% as a decimal; formatting the cell as Percentage displays 7.5%.";
+      case "X49":
+        return "UPPER(text) converts all letters in a text string to uppercase.";
+      case "X50":
+        return "PROPER(text) capitalizes the first letter of each word and lowercases the rest.";
+
+      default:
+        return "Use the relevant formula or concept for this topic: identify given values, apply the standard relationship, and solve for the required quantity.";
+    }
+  }
+
+  function submitExam(autoFromTimer = false) {
+    saveCurrentAnswer();
+    if (examQuestions.length === 0) return;
+
+    if (!autoFromTimer) {
+      const confirmSubmit = confirm("Submit exam and see your score?");
+      if (!confirmSubmit) return;
+    }
+
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+    }
+
+    let score = 0;
+    let details = [];
+
+    examQuestions.forEach(q => {
+      const ans = answers[q.id];
+      let correct = false;
+      let userText = "";
+      let correctText = "";
+
+      if (q.type === "mcq") {
+        correctText = q.options[q.correctIndex];
+        if (ans) {
+          userText = q.options[ans.response] ?? "";
+          correct = ans.response === q.correctIndex;
+        } else {
+          userText = "";
+        }
+      } else if (q.type === "numeric") {
+        correctText = q.correctValue;
+        if (ans && ans.response !== "") {
+          userText = ans.response;
+          const correctNum = parseFloat(q.correctValue);
+          const userNum = parseFloat(ans.response.replace("%","").replace(",",""));
+          if (!isNaN(correctNum) && !isNaN(userNum)) {
+            const relDiff = Math.abs(userNum - correctNum) / (Math.abs(correctNum) + 1e-9);
+            correct = relDiff < 0.02;
+          } else {
+            correct = (ans.response.trim() === q.correctValue.trim());
+          }
+        }
+      }
+
+      const explanation = buildExplanation(q, ans, correct);
+
+      if (correct) score++;
+      details.push({
+        id: q.id,
+        category: q.category,
+        text: q.text,
+        correct,
+        userText: userText === "" ? "(no answer)" : userText,
+        correctText,
+        explanation
+      });
+    });
+
+    const pct = (score / examQuestions.length) * 100;
+    const pass = pct >= 70;
+
+    let html = "";
+    html += "<h3>Exam Results</h3>";
+    html += "<p><strong>Score:</strong> " + score + " / " + examQuestions.length + " (" + pct.toFixed(1) + "%) ";
+    html += pass ? '<span class="pill correct">Pass</span>' : '<span class="pill incorrect">Practice again</span>';
+    html += "</p>";
+
+    const catStats = {};
+    details.forEach(d => {
+      if (!catStats[d.category]) catStats[d.category] = { correct: 0, total: 0 };
+      catStats[d.category].total++;
+      if (d.correct) catStats[d.category].correct++;
+    });
+
+    html += '<p><strong>By category:</strong></p><ul style="padding-left:18px;font-size:12px;">';
+    Object.keys(catStats).forEach(cat => {
+      const cs = catStats[cat];
+      const p = (cs.correct / cs.total) * 100;
+      html += "<li>" + cat + ": " + cs.correct + "/" + cs.total + " (" + p.toFixed(1) + "%)</li>";
+    });
+    html += "</ul>";
+
+    html += '<table class="results-table"><thead><tr>' +
+            '<th>#</th><th>ID</th><th>Category</th><th>Result</th><th>Your Answer</th><th>Correct Answer</th>' +
+            '</tr></thead><tbody>';
+
+    details.forEach((d, idx) => {
+      html += "<tr>" +
+              "<td>" + (idx + 1) + "</td>" +
+              "<td>" + d.id + "</td>" +
+              "<td>" + d.category + "</td>" +
+              '<td class="' + (d.correct ? "correct" : "incorrect") + '">' + (d.correct ? "Correct" : "Incorrect") + "</td>" +
+              "<td>" + d.userText + "</td>" +
+              "<td>" + d.correctText + "</td>" +
+              "</tr>";
+      html += "<tr><td colspan='6'>" +
+              "<details><summary>Explanation</summary>" +
+              "<div style='padding-top:4px;'>" + d.explanation + "</div>" +
+              "</details>" +
+              "</td></tr>";
+    });
+
+    html += "</tbody></table>";
+
+    resultsArea.innerHTML = html;
+    resultsArea.classList.remove('hidden');
+  }
+
+  startBtn.addEventListener('click', startExam);
+  resetBtn.addEventListener('click', resetExam);
+  prevBtn.addEventListener('click', prevQuestion);
+  nextBtn.addEventListener('click', nextQuestion);
+  clearBtn.addEventListener('click', clearCurrentAnswer);
+  submitBtn.addEventListener('click', function() { submitExam(false); });
+</script>
+</body>
+</html>

@@ -1,0 +1,265 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String             @id @default(uuid())
+  email              String             @unique
+  passwordHash       String?
+  firstName          String
+  lastName           String
+  phone              String?
+  phoneVerified      Boolean            @default(false)
+  postalCode         String?
+  role               UserRole           @default(SUBSCRIBER)
+  stripeCustomerId   String?            @unique
+  subscriptionId     String?
+  subscriptionStatus SubscriptionStatus @default(INACTIVE)
+  subscriptionPlan   PlanType?
+  subscriptionEnds   DateTime?
+  fcmToken           String?
+  neighbourhoods     String[]
+  interests          String[]
+  onboardingComplete Boolean            @default(false)
+  familyPlanId       String?
+  familyPlan         FamilyPlan?        @relation("FamilyMembers", fields: [familyPlanId], references: [id])
+  ownedFamilyPlan    FamilyPlan?        @relation("FamilyOwner")
+  deviceFingerprints DeviceFingerprint[]
+  redemptions        Redemption[]
+  favourites         Favourite[]
+  collections        Collection[]
+  notifications      Notification[]
+  aiConversations    AIConversation[]
+  qrTokens           QRToken[]
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+}
+
+model FamilyPlan {
+  id        String   @id @default(uuid())
+  ownerId   String   @unique
+  owner     User     @relation("FamilyOwner", fields: [ownerId], references: [id])
+  members   User[]   @relation("FamilyMembers")
+  createdAt DateTime @default(now())
+}
+
+model Merchant {
+  id              String           @id @default(uuid())
+  businessName    String
+  slug            String           @unique
+  category        MerchantCategory
+  address         String
+  postalCode      String
+  lat             Float?
+  lng             Float?
+  hours           Json
+  phone           String?
+  website         String?
+  logoUrl         String?
+  photos          String[]
+  status          MerchantStatus   @default(PENDING)
+  contactEmail    String
+  stripeAccountId String?
+  deals           Deal[]
+  redemptions     Redemption[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+}
+
+model Deal {
+  id               String       @id @default(uuid())
+  merchantId       String
+  merchant         Merchant     @relation(fields: [merchantId], references: [id])
+  type             DealType
+  headline         String
+  description      String
+  terms            String[]
+  estimatedSavings Float
+  redemptionLimit  Int?
+  validDays        Int[]
+  blackoutDates    DateTime[]
+  validFrom        DateTime
+  validUntil       DateTime?
+  isActive         Boolean      @default(true)
+  isFeatured       Boolean      @default(false)
+  isFlagged        Boolean      @default(false)
+  views            Int          @default(0)
+  redemptions      Redemption[]
+  favourites       Favourite[]
+  qrTokens         QRToken[]
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+}
+
+model QRToken {
+  id                String      @id @default(uuid())
+  userId            String
+  user              User        @relation(fields: [userId], references: [id])
+  dealId            String
+  deal              Deal        @relation(fields: [dealId], references: [id])
+  merchantId        String
+  deviceFingerprint String
+  sessionId         String
+  status            QRStatus    @default(PENDING)
+  expiresAt         DateTime
+  redeemedAt        DateTime?
+  redemption        Redemption?
+  createdAt         DateTime    @default(now())
+}
+
+model Redemption {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  dealId      String
+  deal        Deal     @relation(fields: [dealId], references: [id])
+  merchantId  String
+  merchant    Merchant @relation(fields: [merchantId], references: [id])
+  qrTokenId   String   @unique
+  qrToken     QRToken  @relation(fields: [qrTokenId], references: [id])
+  lat         Float?
+  lng         Float?
+  geoAnomaly  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
+
+model DeviceFingerprint {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  fingerprint String
+  userAgent   String?
+  lastSeen    DateTime @default(now())
+  createdAt   DateTime @default(now())
+}
+
+model Favourite {
+  id           String      @id @default(uuid())
+  userId       String
+  user         User        @relation(fields: [userId], references: [id])
+  dealId       String
+  deal         Deal        @relation(fields: [dealId], references: [id])
+  collectionId String?
+  collection   Collection? @relation(fields: [collectionId], references: [id])
+  createdAt    DateTime    @default(now())
+
+  @@unique([userId, dealId])
+}
+
+model Collection {
+  id         String      @id @default(uuid())
+  userId     String
+  user       User        @relation(fields: [userId], references: [id])
+  name       String
+  isPublic   Boolean     @default(false)
+  shareSlug  String?     @unique
+  favourites Favourite[]
+  createdAt  DateTime    @default(now())
+}
+
+model AIConversation {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  messages  Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id])
+  type      NotificationType
+  title     String
+  body      String
+  data      Json?
+  read      Boolean          @default(false)
+  createdAt DateTime         @default(now())
+}
+
+model StripeEvent {
+  id          String   @id
+  type        String
+  processedAt DateTime @default(now())
+}
+
+model FraudLog {
+  id          String   @id @default(uuid())
+  userId      String
+  dealId      String?
+  merchantId  String?
+  type        String
+  details     Json
+  createdAt   DateTime @default(now())
+}
+
+enum UserRole {
+  SUBSCRIBER
+  MERCHANT
+  ADMIN
+}
+
+enum SubscriptionStatus {
+  INACTIVE
+  TRIALING
+  ACTIVE
+  GRACE
+  SUSPENDED
+  CANCELLED
+}
+
+enum PlanType {
+  INDIVIDUAL_MONTHLY
+  INDIVIDUAL_ANNUAL
+  FAMILY_MONTHLY
+  FAMILY_ANNUAL
+  FOUNDING_MEMBER
+}
+
+enum MerchantCategory {
+  DINING
+  CAFE_BRUNCH
+  WELLNESS
+  ENTERTAINMENT
+  SERVICES
+  RETAIL
+}
+
+enum MerchantStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  REJECTED
+}
+
+enum DealType {
+  PERCENTAGE_OFF
+  BOGO
+  FREE_ITEM
+  FIXED_AMOUNT_OFF
+}
+
+enum QRStatus {
+  PENDING
+  REDEEMED
+  EXPIRED
+  INVALIDATED
+}
+
+enum NotificationType {
+  NEW_DEAL
+  EXPIRING_DEAL
+  SAVINGS_MILESTONE
+  SUBSCRIPTION_REMINDER
+  PAYMENT_FAILED
+  WEEKLY_DIGEST
+  MONTHLY_SUMMARY
+  REENGAGEMENT
+  GENERAL
+}
